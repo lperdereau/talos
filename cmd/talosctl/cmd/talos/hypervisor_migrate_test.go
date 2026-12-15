@@ -27,6 +27,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/network"
+	"github.com/siderolabs/talos/pkg/machinery/resources/storage"
 )
 
 // machineConfigDeclaring encodes a machine configuration declaring the named virtual machines.
@@ -187,7 +188,16 @@ func TestMigrateFlagsValidate(t *testing.T) {
 		"abort with bwlimit":          {change: func(f *hypervisorMigrateFlags) { f.abort, f.bwlimit = true, 1 }, error: "--abort cannot be combined with --bwlimit"},
 		"target storage":              {change: func(f *hypervisorMigrateFlags) { f.targetStorage = []string{"pool1:local", "data"} }},
 		"bad target storage":          {change: func(f *hypervisorMigrateFlags) { f.targetStorage = []string{"a:b:c"} }, error: "--target-storage"},
-		"restart with target storage": {change: func(f *hypervisorMigrateFlags) { f.restart, f.targetStorage = true, []string{"local"} }, error: "--target-storage needs a live move for now"},
+		"restart with target storage": {change: func(f *hypervisorMigrateFlags) { f.restart, f.targetStorage = true, []string{"local"} }},
+		"restart with target storage and the limits of the copy": {change: func(f *hypervisorMigrateFlags) {
+			f.restart, f.targetStorage, f.bwlimit, f.progressTimeout, f.completionTimeout = true, []string{"local"}, 10, time.Second, time.Hour
+		}},
+		"restart with target storage and downtime": {
+			change: func(f *hypervisorMigrateFlags) {
+				f.restart, f.targetStorage, f.maxDowntime = true, []string{"local"}, time.Second
+			},
+			error: "--max-downtime applies to a live move, not to --restart",
+		},
 		"abort with target storage": {
 			change: func(f *hypervisorMigrateFlags) { f.abort, f.targetStorage = true, []string{"local"} },
 			error:  "--abort cannot be combined with --target-storage",
@@ -792,4 +802,19 @@ func TestTheTimeoutsGrowWithTheDisksToCopy(t *testing.T) {
 
 	require.Equal(t, destinationReadyTimeout+11*readyTimePerGiB, readyTimeout(copies), "a started GiB counts")
 	require.Equal(t, 11*copyTimePerGiB, copyAllowance(copies))
+}
+
+func TestMissingPoolError(t *testing.T) {
+	t.Parallel()
+
+	_, notFound := newTestState().Get(t.Context(), storage.NewStoragePoolStatus(storage.NamespaceName, "local-dir").Metadata())
+	require.True(t, state.IsNotFoundError(notFound))
+
+	require.EqualError(t, missingPoolError("local-dir", "node-2", notFound),
+		`storage pool "local-dir" does not exist on node-2: give the pool to copy its disks to with --target-storage local-dir:<pool>`)
+
+	other := errors.New("connection lost")
+
+	require.ErrorIs(t, missingPoolError("local-dir", "node-2", other), other)
+	require.ErrorContains(t, missingPoolError("local-dir", "node-2", other), `error getting storage pool "local-dir" on the destination`)
 }

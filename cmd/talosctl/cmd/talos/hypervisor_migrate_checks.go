@@ -77,23 +77,22 @@ func (f hypervisorMigrateFlags) validate() error {
 }
 
 func (f hypervisorMigrateFlags) validateMove() error {
-	if f.restart && f.liveOptions() {
-		return errors.New("--bwlimit, --max-downtime, --progress-timeout and --completion-timeout apply to a live move, not to --restart")
-	}
-
 	mapping, err := f.storageMapping()
 	if err != nil {
 		return err
 	}
 
-	if f.restart && !mapping.empty() {
-		return errCopyNeedsLiveMove
+	switch {
+	case !f.restart:
+	case mapping.empty() && f.liveOptions():
+		return errors.New("--bwlimit, --max-downtime, --progress-timeout and --completion-timeout apply to a live move, not to --restart")
+	case f.maxDowntime != 0:
+		// the guest is powered off before its disks are copied: no pause is left to bound
+		return errors.New("--max-downtime applies to a live move, not to --restart")
 	}
 
 	return nil
 }
-
-var errCopyNeedsLiveMove = errors.New("--target-storage needs a live move for now")
 
 func (f hypervisorMigrateFlags) storageMapping() (storageMapping, error) {
 	return parseTargetStorage(f.targetStorage)

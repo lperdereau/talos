@@ -77,6 +77,9 @@ type HypervisorServiceClient interface {
 	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
 	// The disks which keep their path on the destination stay where they are: they must be on storage
 	// both hosts mount. The disks which have another path there are copied while the guest runs.
+	// With offline set, the virtual machine is stopped instead: this host creates its domain paused from
+	// the definition it rendered, and migrates it with its disks, so that the guest never runs. The
+	// domain arrives paused on the destination.
 	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
 	// certificate only, and presents the token to it.
 	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and
@@ -283,6 +286,9 @@ type HypervisorServiceServer interface {
 	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
 	// The disks which keep their path on the destination stay where they are: they must be on storage
 	// both hosts mount. The disks which have another path there are copied while the guest runs.
+	// With offline set, the virtual machine is stopped instead: this host creates its domain paused from
+	// the definition it rendered, and migrates it with its disks, so that the guest never runs. The
+	// domain arrives paused on the destination.
 	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
 	// certificate only, and presents the token to it.
 	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and

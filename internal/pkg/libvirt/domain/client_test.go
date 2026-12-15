@@ -141,6 +141,8 @@ type domainWireFixture struct {
 	aborts     []string
 	jobReads   []jobRead
 	xmlFlags   []uint32
+	// createFlags are the flags of the domains which were created
+	createFlags []uint32
 }
 
 func decodeString(payload []byte) string {
@@ -274,6 +276,9 @@ func (f *domainWireFixture) createDomain(call []byte) ([]byte, error) {
 	if err := description.Unmarshal(decodeString(call[24:])); err != nil {
 		return nil, err
 	}
+
+	// the flags follow the definition
+	f.createFlags = append(f.createFlags, binary.BigEndian.Uint32(call[24+(4+len(decodeString(call[24:]))+3)/4*4:]))
 
 	id, err := uuid.Parse(description.UUID)
 	if err != nil {
@@ -507,6 +512,89 @@ func TestMatchingUUIDWithoutOwnershipMetadata(t *testing.T) {
 	require.Equal(t, foreign, fixture.records["first"])
 	require.Zero(t, countProcedure(fixture.calls, 10))
 	require.Zero(t, countProcedure(fixture.calls, 12))
+}
+
+func TestCreatePaused(t *testing.T) {
+	t.Parallel()
+
+	domain := libvirtdomain.Domain{Name: "first", UUID: libvirtdomain.UUID(uuid.MustParse(machineUUID), "first")}
+	rendered := `<domain type="kvm"><name>first</name><vcpu>1</vcpu></domain>`
+
+	t.Run("a new domain", func(t *testing.T) {
+		t.Parallel()
+
+		client, finished, served := openDomainFixture(t)
+
+		require.NoError(t, client.CreatePaused(domain, rendered))
+		client.Close()
+		require.NoError(t, <-served)
+
+		fixture := <-finished
+		require.Equal(t, []uint32{uint32(libvirt.DomainStartPaused)}, fixture.createFlags)
+		require.Contains(t, fixture.records["first"].xml, "talos:definition", "the controller sees its own definition")
+		require.Contains(t, fixture.records["first"].xml, domain.UUID.String())
+	})
+
+	t.Run("a start does not pause", func(t *testing.T) {
+		t.Parallel()
+
+		client, finished, served := openDomainFixture(t)
+
+		require.NoError(t, client.Start(domain, rendered))
+		client.Close()
+		require.NoError(t, <-served)
+
+		require.Equal(t, []uint32{uint32(libvirt.DomainNone)}, (<-finished).createFlags)
+	})
+
+	t.Run("the definition is the one Start records", func(t *testing.T) {
+		t.Parallel()
+
+		paused, finishedPaused, servedPaused := openDomainFixture(t)
+		require.NoError(t, paused.CreatePaused(domain, rendered))
+		paused.Close()
+		require.NoError(t, <-servedPaused)
+
+		started, finishedStarted, servedStarted := openDomainFixture(t)
+		require.NoError(t, started.Start(domain, rendered))
+		started.Close()
+		require.NoError(t, <-servedStarted)
+
+		require.Equal(t, (<-finishedStarted).records["first"].xml, (<-finishedPaused).records["first"].xml)
+	})
+
+	t.Run("a domain which exists is never replaced", func(t *testing.T) {
+		t.Parallel()
+
+		client, setup, servedSetup := openDomainFixture(t)
+		require.NoError(t, client.Start(domain, rendered))
+		client.Close()
+		require.NoError(t, <-servedSetup)
+
+		existing := (<-setup).records["first"]
+
+		client, finished, served := openDomainFixture(t, existing)
+
+		require.ErrorContains(t, client.CreatePaused(domain, rendered), "exists already")
+		client.Close()
+		require.NoError(t, <-served)
+
+		fixture := <-finished
+		require.Empty(t, fixture.createFlags)
+		require.Zero(t, countProcedure(fixture.calls, 12), "nothing was destroyed")
+	})
+
+	t.Run("a domain of another name than the identity", func(t *testing.T) {
+		t.Parallel()
+
+		client, finished, served := openDomainFixture(t)
+
+		require.Error(t, client.CreatePaused(libvirtdomain.Domain{Name: "second", UUID: domain.UUID}, rendered))
+		client.Close()
+		require.NoError(t, <-served)
+
+		require.Empty(t, (<-finished).createFlags)
+	})
 }
 
 func TestStartAdmission(t *testing.T) {

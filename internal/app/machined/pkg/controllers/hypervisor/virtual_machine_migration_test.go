@@ -40,6 +40,24 @@ func (s *VirtualMachineDomainSuite) arrive(name, text string, adoptable bool) li
 	return domain
 }
 
+// arrivePaused puts a paused transient domain on this host, as an offline migration does.
+func (s *VirtualMachineDomainSuite) arrivePaused(name, text string, adoptable bool) libvirtdomain.Domain {
+	s.T().Helper()
+
+	domain := s.arrive(name, text, adoptable)
+
+	s.client.mu.Lock()
+	defer s.client.mu.Unlock()
+
+	if s.client.paused == nil {
+		s.client.paused = map[string]bool{}
+	}
+
+	s.client.paused[name] = true
+
+	return domain
+}
+
 func (s *VirtualMachineDomainSuite) assertStartedOnce() {
 	s.T().Helper()
 
@@ -266,4 +284,81 @@ func (s *VirtualMachineDomainSuite) TestAMarkHoldsBackTheStartOfAMigratedVirtual
 		return nil
 	})
 	s.assertDomain(diskStatusVM, migratingXML, true)
+}
+
+// The domain an offline migration creates on the source is not claimed: the controller leaves it alone, and has nothing to release once it is gone.
+func (s *VirtualMachineDomainSuite) TestMigratedLeavesAPausedDomainItDidNotClaimAlone() {
+	spec := newDomainSpec(diskStatusVM)
+	spec.TypedSpec().DomainXML = migratingXML
+	spec.TypedSpec().PowerState = hypervisorhelpers.PowerStateMigrated.String()
+	s.Create(spec)
+
+	domain := s.arrivePaused(diskStatusVM, migratingXML, true)
+
+	s.start()
+
+	for _, stopRequest := range []string{"again", "and again"} {
+		ctest.UpdateWithConflicts(s, spec, func(res *hypervisor.VirtualMachineDomainSpec) error {
+			res.TypedSpec().StopRequest = stopRequest
+
+			return nil
+		})
+	}
+
+	s.Require().Never(func() bool {
+		s.client.mu.Lock()
+		defer s.client.mu.Unlock()
+
+		return s.client.domains[diskStatusVM] != domain || s.client.starts[diskStatusVM] != 0 || s.client.shutdowns[diskStatusVM] != 0
+	}, 300*time.Millisecond, 10*time.Millisecond)
+
+	select {
+	case <-s.client.attemptedRemove:
+		s.FailNow("controller removed a paused domain which migrates")
+	default:
+	}
+
+	s.assertFinalizer(diskStatusVM, false)
+
+	// the migration completes: the domain is gone from this host
+	s.client.powerOff(diskStatusVM)
+	ctest.UpdateWithConflicts(s, spec, func(res *hypervisor.VirtualMachineDomainSpec) error {
+		res.TypedSpec().StopRequest = "gone"
+
+		return nil
+	})
+
+	s.assertDomain(diskStatusVM, "", false)
+	s.assertNoStarts()
+}
+
+// The destination of an offline migration claims the paused domain which arrived, and destroys it once the document says stopped and the override is gone.
+func (s *VirtualMachineDomainSuite) TestIncomingClaimsAPausedDomainAndStoppedRemovesIt() {
+	spec := newDomainSpec(diskStatusVM)
+	spec.TypedSpec().PowerState = hypervisorhelpers.PowerStateIncoming.String()
+	spec.TypedSpec().DomainXML = migratingXML
+	s.Create(spec)
+	s.start()
+
+	s.arrivePaused(diskStatusVM, migratingXML, true)
+
+	ctest.UpdateWithConflicts(s, spec, func(res *hypervisor.VirtualMachineDomainSpec) error {
+		res.TypedSpec().StopRequest = "arrived"
+
+		return nil
+	})
+	s.assertFinalizer(diskStatusVM, true)
+	s.assertDomain(diskStatusVM, migratingXML, true)
+
+	// the override went, and the document says stopped
+	ctest.UpdateWithConflicts(s, spec, func(res *hypervisor.VirtualMachineDomainSpec) error {
+		res.TypedSpec().PowerState = hypervisorhelpers.PowerStateStopped.String()
+		res.TypedSpec().StopRequest = ""
+
+		return nil
+	})
+
+	s.assertDomain(diskStatusVM, "", false)
+	s.assertFinalizer(diskStatusVM, false)
+	s.assertNoStarts()
 }

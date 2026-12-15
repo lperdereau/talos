@@ -15,6 +15,8 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/reporter"
 )
 
@@ -228,4 +230,142 @@ func TestAbortWithoutAMigrationSettlesWhatIsFound(t *testing.T) {
 			require.Equal(t, 1, aborter.calls)
 		})
 	}
+}
+
+// The domain of an offline move arrives paused, which a domain still arriving live is for a moment too: only a destination which completed
+// an offline migration says it is the first.
+func TestAPausedDomainIsTheArrivalOfAnOfflineMoveOnlyOnceTheDestinationSaysSo(t *testing.T) {
+	t.Parallel()
+
+	paused := domainPresence{present: true}
+	source := nodeFacts{declared: true, power: "running", uuid: moveUUID, domainUUID: moveUUID}
+	destination := nodeFacts{
+		declared: true, power: "stopped", uuid: moveUUID, domainUUID: moveUUID, domain: paused,
+		claimed: true, incoming: true, offlineArrived: true,
+	}
+
+	moved, err := classifyMove(source, destination)
+	require.NoError(t, err)
+	require.Equal(t, moveArrivedPaused, moved)
+	require.True(t, sourceRemoved(destination))
+
+	destination.offlineArrived = false
+
+	_, err = classifyMove(source, destination)
+	require.ErrorContains(t, err, "not the leftover of a move", "a live arrival is not taken for it")
+	require.False(t, sourceRemoved(destination))
+
+	destination.offlineArrived, destination.claimed = true, false
+
+	_, err = classifyMove(source, destination)
+	require.Error(t, err)
+
+	destination.claimed = true
+	source.domain = paused
+
+	_, err = classifyMove(source, destination)
+	require.ErrorContains(t, err, "both nodes have a domain")
+}
+
+// A command which aborts another one knows no mapping: the copy targets come from what the source recorded at the start.
+func TestStartedCopies(t *testing.T) {
+	t.Parallel()
+
+	disks := []hypervisor.VirtualMachineDiskStatusSpec{disk("root", "local", "/var/mnt/local/vm1__root.raw", 1)}
+	recorded := []hypervisor.VirtualMachineMigrationCopySpec{{
+		SourcePool: "local", SourceVolume: "vm1__root.raw", DestinationPool: "local", DestinationVolume: "vm1__root.raw",
+	}}
+
+	migrating := hypervisor.VirtualMachineMigrationStatusSpec{
+		Role:   hypervisorhelpers.VirtualMachineMigrationRoleSource,
+		Phase:  hypervisorhelpers.VirtualMachineMigrationPhaseMigrating,
+		Copies: recorded,
+	}
+
+	copies := startedCopies(migrating, true, disks)
+	require.Len(t, copies, 1)
+	require.Equal(t, "local", copies[0].destinationPool)
+	require.Equal(t, "vm1__root.raw", copies[0].destinationVolume)
+	require.Equal(t, "root", copies[0].name)
+
+	aborted := migrating
+	aborted.Phase = hypervisorhelpers.VirtualMachineMigrationPhaseAborted
+	require.Len(t, startedCopies(aborted, true, disks), 1, "whatever the phase")
+
+	destination := migrating
+	destination.Role = hypervisorhelpers.VirtualMachineMigrationRoleDestination
+	require.Nil(t, startedCopies(destination, true, disks))
+
+	live := migrating
+	live.Copies = nil
+	require.Nil(t, startedCopies(live, true, disks), "a migration which copies nothing")
+	require.Nil(t, startedCopies(migrating, false, disks), "no status")
+}
+
+func TestRecordedCopiesAreNamedByTheDisksOfTheNode(t *testing.T) {
+	t.Parallel()
+
+	disks := []hypervisor.VirtualMachineDiskStatusSpec{
+		disk("root", "local", "/var/mnt/local/vm1__root.raw", 1),
+		disk("data", "shared", "/var/mnt/shared/vm1__data.raw", 1),
+	}
+
+	copies := recordedCopies([]hypervisor.VirtualMachineMigrationCopySpec{
+		{SourcePool: "local", SourceVolume: "vm1__root.raw", DestinationPool: "local", DestinationVolume: "vm1__root.raw"},
+		{SourcePool: "gone", SourceVolume: "vm1__old.raw", DestinationPool: "fast", DestinationVolume: "vm1__old.raw"},
+	}, disks)
+
+	require.Equal(t, []diskCopy{
+		{name: "root", pool: "local", destinationPool: "local", volume: "vm1__root.raw", destinationVolume: "vm1__root.raw", path: "/var/mnt/local/vm1__root.raw"},
+		{name: "vm1__old.raw", pool: "gone", destinationPool: "fast", volume: "vm1__old.raw", destinationVolume: "vm1__old.raw"},
+	}, copies, "a volume no disk has any more is still retired, by its volume")
+
+	retired := retiredVolumes(copies, false)
+	require.Equal(t, "vm1__root.raw", retired[0].GetName())
+	require.Equal(t, "local", retired[0].GetPool())
+}
+
+// With a local pool of the same name on both nodes, a copied disk has the same path on both: only what the source recorded tells it from a shared disk.
+func TestTheCopiesToRetireComeFromTheSourceWhenItHasThem(t *testing.T) {
+	t.Parallel()
+
+	m, _ := moveAfterTheMigration(t, false, hypervisorhelpers.PowerStateRunning)
+	ctx := m.srcCtx
+
+	for _, node := range []struct {
+		ctx  context.Context //nolint:containedctx
+		path string
+	}{{m.srcCtx, "/var/mnt/local/vm1__root.raw"}, {m.dstCtx, "/var/mnt/local/vm1__root.raw"}} {
+		status := hypervisor.NewVirtualMachineDiskStatus(hypervisor.NamespaceName, "vm1/root")
+		*status.TypedSpec() = disk("root", "local", node.path, 1)
+		status.TypedSpec().VirtualMachine = "vm1"
+		require.NoError(t, m.c.State().Create(node.ctx, status))
+	}
+
+	computed, err := m.sourceCopies()
+	require.NoError(t, err)
+	require.Empty(t, computed, "the same path on both nodes looks shared")
+
+	migration := hypervisor.NewVirtualMachineMigrationStatus(hypervisor.NamespaceName, "vm1")
+	migration.TypedSpec().Role = hypervisorhelpers.VirtualMachineMigrationRoleSource
+	migration.TypedSpec().Phase = hypervisorhelpers.VirtualMachineMigrationPhaseCompleted
+	migration.TypedSpec().Copies = []hypervisor.VirtualMachineMigrationCopySpec{
+		{SourcePool: "local", SourceVolume: "vm1__root.raw", DestinationPool: "local", DestinationVolume: "vm1__root.raw"},
+	}
+	require.NoError(t, m.c.State().Create(ctx, migration))
+
+	recorded, err := m.sourceCopies()
+	require.NoError(t, err)
+	require.Len(t, recorded, 1)
+	require.Equal(t, "root", recorded[0].name)
+	require.Equal(t, "local", recorded[0].pool)
+	require.Equal(t, "vm1__root.raw", recorded[0].volume)
+
+	// a migration which did not complete, or which copied nothing, says nothing
+	migration.TypedSpec().Phase = hypervisorhelpers.VirtualMachineMigrationPhaseFailed
+	require.NoError(t, m.c.State().Update(ctx, migration))
+
+	computed, err = m.sourceCopies()
+	require.NoError(t, err)
+	require.Empty(t, computed)
 }

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -49,12 +50,58 @@ func TestMarker(t *testing.T) {
 	require.False(t, found)
 }
 
+func TestMarkerKeepsTheCopies(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	marker := migrated.Marker{
+		Peer: netip.MustParseAddr("192.0.2.2"),
+		At:   time.Date(2026, 12, 15, 10, 15, 0, 0, time.UTC),
+		Copies: []migrated.Copy{
+			{SourcePool: "local", SourceVolume: "vm1__root.raw", DestinationPool: "local", DestinationVolume: "vm1__root.raw"},
+			{SourcePool: "local", SourceVolume: "vm1__data\n.qcow2", DestinationPool: "fast", DestinationVolume: "vm1__data.qcow2"},
+		},
+	}
+
+	require.NoError(t, migrated.Write(directory, "vm1", marker))
+
+	content, err := os.ReadFile(filepath.Join(directory, "vm1"))
+	require.NoError(t, err)
+	require.Len(t, strings.Split(strings.TrimSpace(string(content)), "\n"), 3, "the copies are on a line of their own")
+
+	read, found, err := migrated.Read(directory, "vm1")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, marker, read)
+}
+
+func TestMarkerWithoutCopiesStillReads(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+
+	// the format before the copies were recorded
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "vm1"), []byte("192.0.2.2\n2026-12-15T10:15:00Z\n"), 0o600))
+
+	read, found, err := migrated.Read(directory, "vm1")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, migrated.Marker{Peer: netip.MustParseAddr("192.0.2.2"), At: time.Date(2026, 12, 15, 10, 15, 0, 0, time.UTC)}, read)
+	require.Empty(t, read.Copies)
+}
+
 func TestMarkerRefusesWhatItCannotRead(t *testing.T) {
 	t.Parallel()
 
 	directory := t.TempDir()
 
-	for name, content := range map[string]string{"one line": "192.0.2.2\n", "no address": "peer\n2026-12-15T10:15:00Z\n", "no time": "192.0.2.2\nlater\n"} {
+	for name, content := range map[string]string{
+		"one line":                    "192.0.2.2\n",
+		"no address":                  "peer\n2026-12-15T10:15:00Z\n",
+		"no time":                     "192.0.2.2\nlater\n",
+		"copies which are not a list": "192.0.2.2\n2026-12-15T10:15:00Z\ncopies\n",
+		"four lines":                  "192.0.2.2\n2026-12-15T10:15:00Z\n[]\n[]\n",
+	} {
 		require.NoError(t, os.WriteFile(filepath.Join(directory, "vm1"), []byte(content), 0o600), name)
 
 		_, _, err := migrated.Read(directory, "vm1")

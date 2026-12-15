@@ -43,7 +43,7 @@ type VirtualMachineMigrationStatusSpec struct {
 	BandwidthMiBPerSecond uint64 `yaml:"bandwidthMiBPerSecond,omitempty" protobuf:"7"`
 	// Memory is the progress of the guest memory.
 	Memory VirtualMachineMigrationMemorySpec `yaml:"memory" protobuf:"8"`
-	// Disks is the progress of the disks, which no migration copies yet.
+	// Disks is the progress of the disks which are copied.
 	Disks VirtualMachineMigrationDataSpec `yaml:"disks" protobuf:"9"`
 	// Downtime is the pause of the guest: the expected one while the migration runs on the source, the measured one on the destination once it completed.
 	Downtime time.Duration `yaml:"downtime,omitempty" protobuf:"10"`
@@ -51,6 +51,20 @@ type VirtualMachineMigrationStatusSpec struct {
 	Elapsed time.Duration `yaml:"elapsed,omitempty" protobuf:"11"`
 	// Error is why the migration failed or was aborted.
 	Error string `yaml:"error,omitempty" protobuf:"12"`
+	// Copies are the volumes the migration copies, which the source host keeps in its mark once the migration completed.
+	Copies []VirtualMachineMigrationCopySpec `yaml:"copies,omitempty" protobuf:"13"`
+	// Offline says the guest never runs during the migration: its domain moves paused, and is destroyed on the destination.
+	Offline bool `yaml:"offline,omitempty" protobuf:"14"`
+}
+
+// VirtualMachineMigrationCopySpec names a volume which a migration copies to another volume, on the destination.
+//
+//gotagsrewrite:gen
+type VirtualMachineMigrationCopySpec struct {
+	SourcePool        string `yaml:"sourcePool" protobuf:"1"`
+	SourceVolume      string `yaml:"sourceVolume" protobuf:"2"`
+	DestinationPool   string `yaml:"destinationPool" protobuf:"3"`
+	DestinationVolume string `yaml:"destinationVolume" protobuf:"4"`
 }
 
 // VirtualMachineMigrationDataSpec counts the bytes of one kind of data a migration transfers.

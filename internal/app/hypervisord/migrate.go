@@ -19,6 +19,7 @@ import (
 	"net"
 	"net/netip"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -61,10 +62,10 @@ func (s *Service) MigrateIncoming(ctx context.Context, in *machine.VirtualMachin
 
 	defer unlock()
 
-	return s.prepareIncoming(ctx, name, in.GetSourceAddress())
+	return s.prepareIncoming(ctx, name, in.GetSourceAddress(), in.GetOffline())
 }
 
-func (s *Service) prepareIncoming(ctx context.Context, name, sourceAddress string) (*machine.VirtualMachineMigrateIncomingResponse, error) {
+func (s *Service) prepareIncoming(ctx context.Context, name, sourceAddress string, offline bool) (*machine.VirtualMachineMigrateIncomingResponse, error) {
 	source, err := netip.ParseAddr(sourceAddress)
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid source address: %v", err)
@@ -97,6 +98,7 @@ func (s *Service) prepareIncoming(ctx context.Context, name, sourceAddress strin
 		Phase:   hypervisorhelpers.VirtualMachineMigrationPhasePreparing,
 		Peer:    source.Unmap(),
 		Started: s.clock.Now(),
+		Offline: offline,
 	}); err != nil {
 		s.endIncoming(name)
 
@@ -140,6 +142,7 @@ func migrateOptions(in *machine.VirtualMachineMigrateRequest, dir string) domain
 		DestinationXML: in.GetDestinationDomainXml(),
 		DisksURI:       "unix://" + filepath.Join(dir, disksSocket),
 		CopyPaths:      in.GetCopyDiskPaths(),
+		Offline:        in.GetOffline(),
 	}
 }
 
@@ -190,7 +193,18 @@ func validateMigrate(in *machine.VirtualMachineMigrateRequest) (netip.Addr, erro
 		return netip.Addr{}, status.Error(codes.InvalidArgument, "the timeouts must not be negative")
 	}
 
+	if !namedCopies(in.GetCopies()) {
+		return netip.Addr{}, status.Error(codes.InvalidArgument, "a copy names the pool and the volume it is copied from and to")
+	}
+
 	return destination, nil
+}
+
+func namedCopies(copies []*machine.VirtualMachineDiskCopy) bool {
+	return !slices.ContainsFunc(copies, func(copied *machine.VirtualMachineDiskCopy) bool {
+		return copied.GetSource().GetPool() == "" || copied.GetSource().GetName() == "" ||
+			copied.GetDestination().GetPool() == "" || copied.GetDestination().GetName() == ""
+	})
 }
 
 func validTimeout(timeout *durationpb.Duration) bool {
@@ -432,14 +446,23 @@ func (s *Service) cleanupFailedMigration(
 	if !here {
 		message := fmt.Sprintf("migrate virtual machine: %v; it is no longer on this host and may be running on the destination", cause)
 
-		if err = s.markMigrated(identity.Name, destination); err != nil {
+		if err = s.markMigrated(identity.Name, destination, m.copies); err != nil {
 			message += fmt.Sprintf("; it may start again here after a reboot: %v", err)
 		}
 
 		return status.Error(codes.Unknown, message)
 	}
 
-	return errors.Join(status.Errorf(codes.Aborted, "migrate virtual machine: %v", cause), s.restoreOverride(ctx, identity.Name, previous))
+	failure := status.Errorf(codes.Aborted, "migrate virtual machine: %v", cause)
+
+	// the guest of a paused domain never ran: nothing is lost with it, and the controller leaves it alone until it is gone
+	if m.offline {
+		if err = s.removePausedDomain(ctx, identity); err != nil {
+			return errors.Join(failure, fmt.Errorf("error destroying the paused domain, which stays under the migrated override: %w", err))
+		}
+	}
+
+	return errors.Join(failure, s.restoreOverride(ctx, identity.Name, previous))
 }
 
 func (s *Service) domainHere(ctx context.Context, identity domain.Domain) (bool, error) {

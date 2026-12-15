@@ -50,6 +50,9 @@ service HypervisorService {
   // Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
   // The disks which keep their path on the destination stay where they are: they must be on storage
   // both hosts mount. The disks which have another path there are copied while the guest runs.
+  // With offline set, the virtual machine is stopped instead: this host creates its domain paused from
+  // the definition it rendered, and migrates it with its disks, so that the guest never runs. The
+  // domain arrives paused on the destination.
   // The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
   // certificate only, and presents the token to it.
   // The migration belongs to this host, not to the call: it goes on when the caller goes away, and
@@ -86,6 +89,8 @@ message VirtualMachineMigrateIncomingRequest {
   string name = 1;
   // Address of the source host, the only peer allowed on the opened port.
   string source_address = 2;
+  // The migration is offline: the domain arrives paused, and is complete as such.
+  bool offline = 3;
 }
 
 message VirtualMachineMigrateIncomingResponse {
@@ -98,7 +103,7 @@ message VirtualMachineMigrateIncomingResponse {
 }
 
 message VirtualMachineMigrateRequest {
-  // Name of the virtual machine, which must be running and ready.
+  // Name of the virtual machine, which must be running and ready, or stopped and ready when offline is set.
   string name = 1;
   // Address of the destination host.
   string destination_address = 2;
@@ -127,6 +132,19 @@ message VirtualMachineMigrateRequest {
   // Paths on this host of the disks to copy, whatever their path on the destination: the two hosts
   // may hold a local storage pool of the same name at the same path.
   repeated string copy_disk_paths = 12;
+  // Migrate a stopped virtual machine: this host creates its domain paused, from its rendered definition,
+  // and migrates it. The guest never runs. A domain which is already here is refused.
+  bool offline = 13;
+  // Volumes copied, which this host records in the mark it writes when the migration completed.
+  repeated VirtualMachineDiskCopy copies = 14;
+}
+
+// VirtualMachineDiskCopy names the volume a disk is copied from, and the one it is copied to, on another host.
+message VirtualMachineDiskCopy {
+  // Volume on this host.
+  VirtualMachineVolume source = 1;
+  // Volume on the other host.
+  VirtualMachineVolume destination = 2;
 }
 
 message VirtualMachineMigrateAbortRequest {

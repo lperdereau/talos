@@ -162,6 +162,7 @@ type Client interface { //nolint:interfacebloat // one session carries every ope
 	Info(Domain) (Info, error)
 	GuestInterfaces(Domain) ([]GuestInterface, error)
 	Start(Domain, string, ...StartOption) error
+	CreatePaused(Domain, string) error
 	Shutdown(Domain) error
 	Reboot(Domain) error
 	Remove(Domain) error
@@ -434,11 +435,37 @@ func (c *client) Start(d Domain, renderedXML string, opts ...StartOption) error 
 		}
 	}
 
-	return c.createTransient(d, desired)
+	return c.createTransient(d, desired, libvirt.DomainNone)
 }
 
-func (c *client) createTransient(d Domain, desired string) error {
-	found, err := c.rpc.DomainCreateXML(desired, 0)
+// CreatePaused creates an active transient domain, with its vCPUs stopped, from a rendered definition.
+//
+// A domain which exists already is an error, and is never replaced: the guest of a paused domain
+// is one which has not run.
+func (c *client) CreatePaused(d Domain, renderedXML string) error {
+	if err := validateDomain(d); err != nil {
+		return err
+	}
+
+	desired, _, err := domainDefinition(d, renderedXML)
+	if err != nil {
+		return err
+	}
+
+	_, exists, err := c.lookup(d)
+	if err != nil {
+		return err
+	}
+
+	if exists {
+		return fmt.Errorf("domain %q exists already", d.Name)
+	}
+
+	return c.createTransient(d, desired, libvirt.DomainStartPaused)
+}
+
+func (c *client) createTransient(d Domain, desired string, flags libvirt.DomainCreateFlags) error {
+	found, err := c.rpc.DomainCreateXML(desired, flags)
 	if err != nil {
 		return err
 	}

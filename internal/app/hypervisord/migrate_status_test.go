@@ -501,6 +501,12 @@ type destination struct {
 func newIncoming(t *testing.T, clock clockwork.Clock, domains *migrationClient, options ...hypervisord.ServiceOption) *destination {
 	t.Helper()
 
+	return newIncomingFor(t, clock, domains, false, options...)
+}
+
+func newIncomingFor(t *testing.T, clock clockwork.Clock, domains *migrationClient, offline bool, options ...hypervisord.ServiceOption) *destination {
+	t.Helper()
+
 	host := &destination{st: setup(t), domains: domains, base: shortTempDir(t)}
 	require.NoError(t, host.st.Create(t.Context(), newDomainSpec("vm1")))
 
@@ -510,7 +516,7 @@ func newIncoming(t *testing.T, clock clockwork.Clock, domains *migrationClient, 
 			hypervisord.WithMigrationDirectory(host.base),
 			hypervisord.WithMigrationClock(clock),
 		}, options...)...)
-	host.tunnel = openIncoming(t, host.client, "127.0.0.1")
+	host.tunnel = openIncomingFor(t, host.client, "127.0.0.1", offline)
 
 	return host
 }
@@ -603,4 +609,54 @@ func TestMigrateStatusOnTheDestinationFailsWhenNoMigrationArrives(t *testing.T) 
 	spec := awaitPhase(t, host.st, hypervisorhelpers.VirtualMachineMigrationPhaseFailed)
 	require.Equal(t, "no migration arrived within 15m0s", spec.Error)
 	require.Equal(t, hypervisorhelpers.PowerStateIncoming.String(), overridePower(t, host.st, "vm1"), "an expired destination keeps its override")
+}
+
+// A migration which is offline completes on a domain which is paused, and only on one.
+func TestMigrateStatusOnTheDestinationOfAnOfflineMigration(t *testing.T) {
+	t.Parallel()
+
+	for name, test := range map[string]struct {
+		domains *migrationClient
+		phase   hypervisorhelpers.VirtualMachineMigrationPhase
+		failure string
+	}{
+		"paused domain": {
+			domains: &migrationClient{
+				domains:   []domain.Domain{{Name: "vm1"}},
+				info:      domain.Info{State: uint32(libvirt.DomainPaused)},
+				completed: domain.JobStats{Type: domain.JobCompleted, Elapsed: 3 * time.Second},
+			},
+			phase: hypervisorhelpers.VirtualMachineMigrationPhaseCompleted,
+		},
+		"running domain": {
+			domains: &migrationClient{domains: []domain.Domain{{Name: "vm1"}}, info: domain.Info{State: uint32(libvirt.DomainRunning)}},
+			phase:   hypervisorhelpers.VirtualMachineMigrationPhaseFailed,
+			failure: "the domain is not paused on this host",
+		},
+		"no domain": {
+			domains: &migrationClient{},
+			phase:   hypervisorhelpers.VirtualMachineMigrationPhaseFailed,
+			failure: "the domain is not paused on this host",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			host := newIncomingFor(t, clockwork.NewFakeClock(), test.domains, true)
+
+			spec := awaitPhase(t, host.st, hypervisorhelpers.VirtualMachineMigrationPhasePreparing)
+			require.True(t, spec.Offline)
+
+			require.NoError(t, host.stream(t).Close())
+
+			spec = awaitPhase(t, host.st, test.phase)
+			require.True(t, spec.Offline)
+
+			if test.failure != "" {
+				require.Contains(t, spec.Error, test.failure)
+			}
+
+			require.Equal(t, hypervisorhelpers.PowerStateIncoming.String(), overridePower(t, host.st, "vm1"), "nothing started there")
+		})
+	}
 }

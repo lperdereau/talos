@@ -97,6 +97,52 @@ func TestMigrateCopiesTheDisksWhichChangePath(t *testing.T) {
 	require.Contains(t, fixture.xmlFlags, uint32(libvirt.DomainXMLMigratable), "the migratable definition is read")
 }
 
+func TestMigrateOfflineKeepsTheGuestPausedAndCopiesTheDisks(t *testing.T) {
+	t.Parallel()
+
+	destinationXML := domainXML("", destinationDisks)
+
+	// no downtime is asked of a paused domain, and the options of a live migration are not set
+	fixture, err := migrateTo(t, migratingRecord(liveDisks), libvirtdomain.MigrateOptions{
+		DestinationXML:        destinationXML,
+		DisksURI:              disksURI,
+		Offline:               true,
+		MaxDowntimeMs:         250,
+		BandwidthMiBPerSecond: 50,
+	})
+	require.NoError(t, err)
+
+	require.Len(t, fixture.migrations, 1)
+	require.Empty(t, fixture.downtimes)
+
+	call := fixture.migrations[0]
+	require.Equal(t, libvirt.MigratePeer2peer|libvirt.MigrateAbortOnError|libvirt.MigratePaused|libvirt.MigrateNonSharedDisk, call.flags,
+		"neither live nor auto converging, and the guest stays paused")
+	require.Equal(t, []string{"vda"}, call.disks)
+	require.Equal(t, disksURI, call.params[libvirt.MigrateParamDisksURI])
+	require.Equal(t, "50", call.params[libvirt.MigrateParamBandwidth], "the bandwidth limits the copy of the disks")
+
+	require.Equal(t, destinationFor(t, destinationXML,
+		"/var/mnt/pool1/first__root.raw", "/var/mnt/local/first__root.raw",
+		"/var/mnt/pool1/cloud-init-abc.iso", "/var/mnt/local/cloud-init-abc.iso",
+	), call.params[libvirt.MigrateParamDestXML])
+}
+
+func TestMigrateOfflineWithTheUnsafeFlag(t *testing.T) {
+	t.Parallel()
+
+	fixture, err := migrateTo(t, migratingRecord(liveDisks), libvirtdomain.MigrateOptions{
+		DestinationXML: domainXML("", destinationDisks),
+		DisksURI:       disksURI,
+		Offline:        true,
+		AllowUnsafe:    true,
+	})
+	require.NoError(t, err)
+
+	require.Len(t, fixture.migrations, 1)
+	require.Equal(t, libvirt.MigratePeer2peer|libvirt.MigrateAbortOnError|libvirt.MigratePaused|libvirt.MigrateUnsafe|libvirt.MigrateNonSharedDisk, fixture.migrations[0].flags)
+}
+
 func TestMigrateCopiesTheDisksNamedByPath(t *testing.T) {
 	t.Parallel()
 

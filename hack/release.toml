@@ -811,6 +811,8 @@ Running the command again recognizes what an interrupted move left, and finishes
 
 `--target-storage pool` (or `source-pool:destination-pool`, repeated as needed) copies the disks and the cloud-init seed of the pools it names, and the command refuses a destination which already holds the volume a disk would have there.
 The previous copies are renamed with a `.retired-` suffix, never deleted: on the source after the move, on the destination if it is withdrawn.
+A virtual machine which is stopped, or moved with `--restart`, can change storage pool too: its guest never runs while the source node migrates its paused domain with the disks.
+A source node records the disks it copied with its mark, so that a command run again retires the right copies, even with a local pool of the same name on both nodes.
 A node which migrated a virtual machine away records it durably, and does not start the guest again after a reboot until the move is finished or `talosctl hypervisor start` is run.
 
 The migration runs in a TLS 1.3 tunnel which the destination opens for the source node only, keyed for each migration through the Talos API.

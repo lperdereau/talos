@@ -270,6 +270,14 @@ message VirtualMachineMemorySpec {
   VirtualMachineMemoryNUMASpec numa = 3;
 }
 
+// VirtualMachineMigrationCopySpec names a volume which a migration copies to another volume, on the destination.
+message VirtualMachineMigrationCopySpec {
+  string source_pool = 1;
+  string source_volume = 2;
+  string destination_pool = 3;
+  string destination_volume = 4;
+}
+
 // VirtualMachineMigrationDataSpec counts the bytes of one kind of data a migration transfers.
 message VirtualMachineMigrationDataSpec {
   uint64 total = 1;
@@ -305,7 +313,7 @@ message VirtualMachineMigrationStatusSpec {
   uint64 bandwidth_mi_b_per_second = 7;
   // Memory is the progress of the guest memory.
   VirtualMachineMigrationMemorySpec memory = 8;
-  // Disks is the progress of the disks, which no migration copies yet.
+  // Disks is the progress of the disks which are copied.
   VirtualMachineMigrationDataSpec disks = 9;
   // Downtime is the pause of the guest: the expected one while the migration runs on the source, the measured one on the destination once it completed.
   google.protobuf.Duration downtime = 10;
@@ -313,6 +321,10 @@ message VirtualMachineMigrationStatusSpec {
   google.protobuf.Duration elapsed = 11;
   // Error is why the migration failed or was aborted.
   string error = 12;
+  // Copies are the volumes the migration copies, which the source host keeps in its mark once the migration completed.
+  repeated VirtualMachineMigrationCopySpec copies = 13;
+  // Offline says the guest never runs during the migration: its domain moves paused, and is destroyed on the destination.
+  bool offline = 14;
 }
 
 // VirtualMachinePowerOverrideSpec describes the power state a virtual machine is driven towards.

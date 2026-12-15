@@ -31,6 +31,8 @@ type nodeFacts struct {
 	migrated bool
 	// incoming says the node holds the incoming override: it was never told the end of a move
 	incoming bool
+	// offlineArrived says the node completed an offline migration into this domain, which stays paused
+	offlineArrived bool
 }
 
 func (f nodeFacts) String() string {
@@ -64,6 +66,8 @@ const (
 	moveArrived
 	// the guest left the source, and the destination restarted since.
 	moveArrivedRestarted
+	// the paused domain of an offline move left the source and is on the destination.
+	moveArrivedPaused
 )
 
 func uuidMatches(source, destination nodeFacts) bool {
@@ -87,6 +91,8 @@ func classifyMove(source, destination nodeFacts) (moveState, error) {
 			source, destination)
 	case guestArrived(source, destination):
 		return moveArrived, nil
+	case pausedArrived(source, destination):
+		return moveArrivedPaused, nil
 	case arrivedThenRestarted(source, destination):
 		return moveArrivedRestarted, nil
 	case moveNeverCompleted(source, destination):
@@ -102,6 +108,13 @@ func refusal(why string, source, destination nodeFacts) error {
 
 func guestArrived(source, destination nodeFacts) bool {
 	return destination.domain.running && destination.claimed && !source.domain.present && movedDocument(source, destination)
+}
+
+// pausedArrived tells that the domain of an offline move is on the destination: only the destination which completed an offline
+// migration says so, as a domain which arrives live is paused for a moment too.
+func pausedArrived(source, destination nodeFacts) bool {
+	return destination.offlineArrived && destination.incoming && destination.domain.present && !destination.domain.running &&
+		destination.claimed && !source.domain.present && movedDocument(source, destination)
 }
 
 func arrivedThenRestarted(source, destination nodeFacts) bool {
@@ -123,7 +136,9 @@ func movedDocument(source, destination nodeFacts) bool {
 }
 
 func sourceRemoved(destination nodeFacts) bool {
-	return destination.incoming && destination.domain.running && destination.claimed &&
+	arrived := destination.domain.running || (destination.offlineArrived && destination.domain.present)
+
+	return destination.incoming && arrived && destination.claimed &&
 		destination.power == hypervisorhelpers.PowerStateStopped.String() &&
 		destination.uuid != "" && destination.uuid == destination.domainUUID
 }
@@ -163,6 +178,10 @@ func (m *vmMigration) observeFacts(ctx context.Context, facts *nodeFacts) error 
 		facts.claimed = spec.Metadata().Finalizers().Has(virtualMachineControllerName)
 	}
 
+	if facts.offlineArrived, err = m.offlineCompleted(ctx); err != nil {
+		return err
+	}
+
 	override, err := safe.StateGetByID[*hypervisor.VirtualMachinePowerOverride](ctx, m.c.State(), m.name)
 	if err != nil && !state.IsNotFoundError(err) {
 		return fmt.Errorf("error reading the power override of %q: %w", m.name, err)
@@ -174,6 +193,20 @@ func (m *vmMigration) observeFacts(ctx context.Context, facts *nodeFacts) error 
 	}
 
 	return nil
+}
+
+// offlineCompleted tells whether the node completed an offline migration.
+func (m *vmMigration) offlineCompleted(ctx context.Context) (bool, error) {
+	migration, err := safe.StateGetByID[*hypervisor.VirtualMachineMigrationStatus](ctx, m.c.State(), m.name)
+	if state.IsNotFoundError(err) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("error reading the migration status of %q: %w", m.name, err)
+	}
+
+	return migration.TypedSpec().Offline && migration.TypedSpec().Phase == hypervisorhelpers.VirtualMachineMigrationPhaseCompleted, nil
 }
 
 func (m *vmMigration) classify(source, destination []byte) (moveState, string, error) {
@@ -215,6 +248,10 @@ func (m *vmMigration) resumeFrom(moved moveState, power string) (migrationPlan, 
 		m.warnf("the guest already moved to the destination: finishing the move")
 
 		return migrationPlan{power: power, guestMoved: true}, nil
+	case moveArrivedPaused:
+		m.warnf("the paused guest already moved to the destination: finishing the move")
+
+		return migrationPlan{power: power, guestMoved: true, offline: true}, nil
 	case moveInterrupted:
 		if m.flags.dryRun {
 			m.warnf("an earlier move was interrupted, the destination holds a leftover: a run would withdraw it")
@@ -256,7 +293,7 @@ func (m *vmMigration) resumeSourceRemoved(refused error) (migrationPlan, error) 
 
 	m.warnf("the source already removed the virtual machine, and its guest runs on the destination: finishing the move")
 
-	return migrationPlan{power: hypervisorhelpers.PowerStateRunning.String(), guestMoved: true}, nil
+	return migrationPlan{power: hypervisorhelpers.PowerStateRunning.String(), guestMoved: true, offline: facts.offlineArrived}, nil
 }
 
 func (m *vmMigration) cleanupInterrupted() error {

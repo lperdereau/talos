@@ -77,9 +77,14 @@ func TestDiskLine(t *testing.T) {
 func TestStartedLine(t *testing.T) {
 	t.Parallel()
 
-	require.Equal(t, "migration started: default downtime limit, bandwidth unlimited", startedLine(hypervisorMigrateFlags{}))
+	require.Equal(t, "migration started: default downtime limit, bandwidth unlimited", startedLine(hypervisorMigrateFlags{}, false))
 	require.Equal(t, "migration started: downtime limit 300ms, bandwidth 200 MiB/s",
-		startedLine(hypervisorMigrateFlags{maxDowntime: 300 * time.Millisecond, bwlimit: 200}))
+		startedLine(hypervisorMigrateFlags{maxDowntime: 300 * time.Millisecond, bwlimit: 200}, false))
+
+	// no pause is bounded when the guest never runs, whatever the downtime says
+	require.Equal(t, "migration started: offline, guest paused, bandwidth unlimited", startedLine(hypervisorMigrateFlags{}, true))
+	require.Equal(t, "migration started: offline, guest paused, bandwidth 50 MiB/s",
+		startedLine(hypervisorMigrateFlags{maxDowntime: 300 * time.Millisecond, bwlimit: 50}, true))
 }
 
 func TestCompletedAndSwitchoverLines(t *testing.T) {
@@ -116,4 +121,8 @@ func TestCompletionLine(t *testing.T) {
 	require.Equal(t, "migration completed in 9s: disks 7.0 GiB, memory 512 MiB", completionLine(nil, withDisks))
 	require.Equal(t, completedLine(10*time.Second, gib), completionLine(outcome, nil))
 	require.Empty(t, completionLine(nil, nil))
+
+	partway := &machine.VirtualMachineMigrateResponse{Disks: dataProgress(8*gib, 3*gib, 5*gib, 0), Elapsed: durationpb.New(6 * time.Second)}
+	require.Equal(t, "migration completed in 10s: disks 8.0 GiB, memory 1.0 GiB", completionLine(outcome, partway),
+		"the last progress was read before the copy ended")
 }

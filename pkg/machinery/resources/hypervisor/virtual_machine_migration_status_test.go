@@ -49,6 +49,10 @@ func TestVirtualMachineMigrationStatusRoundTrip(t *testing.T) {
 		Downtime: 74 * time.Millisecond,
 		Elapsed:  21400 * time.Millisecond,
 		Error:    "no progress for 2m30s",
+		Copies: []hypervisor.VirtualMachineMigrationCopySpec{
+			{SourcePool: "local", SourceVolume: "vm1__root.raw", DestinationPool: "fast", DestinationVolume: "vm1__root.raw"},
+		},
+		Offline: true,
 	}
 
 	encoded, err := protobuf.FromResource(res)

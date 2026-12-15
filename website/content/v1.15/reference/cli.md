@@ -2297,7 +2297,7 @@ Move a virtual machine to another node
 
 Moves a virtual machine declared on the node given with --nodes to the node given with --to.
 Both nodes are given by name or by address. The disks of the virtual machine must be on storage both nodes mount,
-unless --target-storage copies them to another storage pool of the destination while the guest runs.
+unless --target-storage copies them to another storage pool of the destination.
 
 The move is checked first: the VirtualMachineConfig document must be on the source and not on the destination,
 the storage must be the same on both nodes, the host links of the virtual machine's interfaces must exist
@@ -2308,7 +2308,8 @@ With --target-storage, each disk in a pool which is given is copied to the desti
 the destination builds again. The destination must have the pool ready, and must not hold the volume the disk will have there:
 a volume which is there is refused, never overwritten. The previous copies are renamed once the move is over, on the source after
 a move and on the destination after a move which is withdrawn: they are not deleted, and the command tells where they are.
-A copy needs a live move, and --timeout covers it.
+A live move copies them while the guest runs. A virtual machine which is stopped, or is moved with --restart, is moved
+with its guest paused and never running: it is created paused on the source, and migrated with its disks. --timeout covers the copy.
 
 The destination is then prepared: the VirtualMachineConfig document is copied to its configuration, stopped
 and with the UUID of the domain on the source, and its disks and cloud-init seed are made ready without starting anything.
@@ -2318,7 +2319,8 @@ a firewall must allow one TCP port, chosen at random, from the source node to th
 By default the move is live: the guest keeps running while its memory is copied, at the pace --bwlimit allows,
 and is paused for at most --max-downtime at the end. With --restart, the guest is asked to power itself off
 and is started again on the destination. A virtual machine which is stopped is moved without being started,
-whatever the flags. The document is then removed from the source node's configuration, and the document
+whatever the flags. --bwlimit, --progress-timeout and --completion-timeout also apply to the copy of the disks of such a move.
+The document is then removed from the source node's configuration, and the document
 on the destination takes the power state the source declared.
 
 The source node watches a live move by itself: it aborts it when nothing is transferred for --progress-timeout,
@@ -2348,7 +2350,7 @@ talosctl hypervisor migrate <vm-name> --to <node> [flags]
       --progress string                        output mode for the progress of the move. Values: [auto plain] (default "auto")
       --progress-timeout duration              abort a live move when nothing is transferred for this long (0: 150s)
       --restart[=true|false]                   power the guest off and start it again on the destination, instead of moving it live
-      --target-storage stringArray             storage pool of the destination to copy the disks to, while the guest runs: a pool for every pool of the virtual machine, or source-pool:destination-pool. Can be repeated. A pool which is not given is the same storage on both nodes
+      --target-storage stringArray             storage pool of the destination to copy the disks to: a pool for every pool of the virtual machine, or source-pool:destination-pool. Can be repeated. A pool which is not given is the same storage on both nodes
       --timeout duration                       time allowed for the whole command, the copy of the disks included (when not given, extended for each GiB of disk to copy) (default 10m0s)
       --to string                              node to move the virtual machine to, by name or address
 ```

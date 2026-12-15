@@ -37,12 +37,15 @@ type MigrateOptions struct {
 	// CopyPaths lists the paths of disks to copy although they have the same path on the destination, which is
 	// the case of a local storage pool of the same name on both hosts.
 	CopyPaths []string
+	// Offline says the domain is paused and never ran: the migration is not live, and keeps the guest paused on the destination.
+	Offline bool
 }
 
 // ErrNoMigration is returned when there is no migration to abort.
 var ErrNoMigration = errors.New("no migration is under way")
 
-// Migrate moves a claimed running domain, live, to another host's QEMU daemon.
+// Migrate moves a claimed running domain, live, to another host's QEMU daemon. An offline migration moves a paused one,
+// which arrives paused.
 //
 // The disks are not copied, unless a destination definition gives them another path: libvirt checks that
 // they are on shared storage unless AllowUnsafe is set. The domain is transient on both ends, so it is
@@ -75,14 +78,14 @@ func (c *client) Migrate(d Domain, opts MigrateOptions) error {
 		})
 	}
 
-	flags := libvirt.MigrateLive | libvirt.MigratePeer2peer | libvirt.MigrateAutoConverge | libvirt.MigrateAbortOnError
+	flags := migrateFlags(opts.Offline)
 	if opts.AllowUnsafe {
 		flags |= libvirt.MigrateUnsafe
 	}
 
 	flags |= destination.flags
 
-	if opts.MaxDowntimeMs != 0 {
+	if opts.MaxDowntimeMs != 0 && !opts.Offline {
 		if err = c.rpc.DomainMigrateSetMaxDowntime(found, opts.MaxDowntimeMs, 0); err != nil {
 			return fmt.Errorf("error setting the maximum downtime of domain %q: %w", d.Name, err)
 		}
@@ -93,6 +96,16 @@ func (c *client) Migrate(d Domain, opts MigrateOptions) error {
 	}
 
 	return nil
+}
+
+// migrateFlags are the flags of a migration. An offline one is not live and does not auto converge, which throttles the
+// vCPUs of a running guest; it asks for the guest to stay paused on the destination, which libvirt does for a paused domain anyway.
+func migrateFlags(offline bool) libvirt.DomainMigrateFlags {
+	if offline {
+		return libvirt.MigratePeer2peer | libvirt.MigrateAbortOnError | libvirt.MigratePaused
+	}
+
+	return libvirt.MigrateLive | libvirt.MigratePeer2peer | libvirt.MigrateAutoConverge | libvirt.MigrateAbortOnError
 }
 
 // AbortMigration aborts the job running on a claimed domain: Migrate then fails, and the domain stays here.

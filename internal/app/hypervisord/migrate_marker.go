@@ -17,6 +17,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/siderolabs/talos/internal/pkg/libvirt/migrated"
+	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 )
@@ -80,7 +81,7 @@ func (s *Service) watchMigrated(ctx context.Context) error {
 }
 
 func (s *Service) restoreMigrated(ctx context.Context, name string) error {
-	found, err := s.marked(name)
+	_, found, err := migrated.Read(s.migratedBase, name)
 	if err != nil {
 		return err
 	}
@@ -97,7 +98,7 @@ func (s *Service) restoreMigrated(ctx context.Context, name string) error {
 	defer unlock()
 
 	// a start or the end of a migration may have removed it while waiting for the lock
-	found, err = s.marked(name)
+	marker, found, err := migrated.Read(s.migratedBase, name)
 	if err != nil {
 		return err
 	}
@@ -124,17 +125,54 @@ func (s *Service) restoreMigrated(ctx context.Context, name string) error {
 		return nil
 	}
 
-	return s.writeOverride(ctx, name, hypervisor.VirtualMachinePowerOverrideSpec{PowerState: hypervisorhelpers.PowerStateMigrated.String()})
+	return s.restoreMarked(ctx, name, marker)
 }
 
-func (s *Service) marked(name string) (bool, error) {
-	_, found, err := migrated.Read(s.migratedBase, name)
+// restoreMarked writes the migrated override again, and publishes the migration the mark records, so that the command which finishes the move knows the copies.
+func (s *Service) restoreMarked(ctx context.Context, name string, marker migrated.Marker) error {
+	if err := s.writeOverride(ctx, name, hypervisor.VirtualMachinePowerOverrideSpec{PowerState: hypervisorhelpers.PowerStateMigrated.String()}); err != nil {
+		return err
+	}
 
-	return found, err
+	_, err := s.beginMigrationStatus(ctx, name, hypervisor.VirtualMachineMigrationStatusSpec{
+		Role:     hypervisorhelpers.VirtualMachineMigrationRoleSource,
+		Phase:    hypervisorhelpers.VirtualMachineMigrationPhaseCompleted,
+		Peer:     marker.Peer,
+		Started:  marker.At,
+		Finished: marker.At,
+		Copies:   statusCopies(marker.Copies),
+	})
+
+	return err
 }
 
-func (s *Service) markMigrated(name string, destination netip.Addr) error {
-	return migrated.Write(s.migratedBase, name, migrated.Marker{Peer: destination.Unmap(), At: s.clock.Now()})
+func (s *Service) markMigrated(name string, destination netip.Addr, copies []migrated.Copy) error {
+	return migrated.Write(s.migratedBase, name, migrated.Marker{Peer: destination.Unmap(), At: s.clock.Now(), Copies: copies})
+}
+
+func migratedCopies(copies []*machine.VirtualMachineDiskCopy) []migrated.Copy {
+	result := make([]migrated.Copy, 0, len(copies))
+
+	for _, copied := range copies {
+		result = append(result, migrated.Copy{
+			SourcePool:        copied.GetSource().GetPool(),
+			SourceVolume:      copied.GetSource().GetName(),
+			DestinationPool:   copied.GetDestination().GetPool(),
+			DestinationVolume: copied.GetDestination().GetName(),
+		})
+	}
+
+	return result
+}
+
+func statusCopies(copies []migrated.Copy) []hypervisor.VirtualMachineMigrationCopySpec {
+	result := make([]hypervisor.VirtualMachineMigrationCopySpec, 0, len(copies))
+
+	for _, copied := range copies {
+		result = append(result, hypervisor.VirtualMachineMigrationCopySpec(copied))
+	}
+
+	return result
 }
 
 // removeMarker removes the mark of a virtual machine which this host may run again.

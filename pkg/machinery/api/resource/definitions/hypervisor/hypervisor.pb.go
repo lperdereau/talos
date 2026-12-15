@@ -1739,6 +1739,75 @@ func (x *VirtualMachineMemorySpec) GetNuma() *VirtualMachineMemoryNUMASpec {
 	return nil
 }
 
+// VirtualMachineMigrationCopySpec names a volume which a migration copies to another volume, on the destination.
+type VirtualMachineMigrationCopySpec struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	SourcePool        string                 `protobuf:"bytes,1,opt,name=source_pool,json=sourcePool,proto3" json:"source_pool,omitempty"`
+	SourceVolume      string                 `protobuf:"bytes,2,opt,name=source_volume,json=sourceVolume,proto3" json:"source_volume,omitempty"`
+	DestinationPool   string                 `protobuf:"bytes,3,opt,name=destination_pool,json=destinationPool,proto3" json:"destination_pool,omitempty"`
+	DestinationVolume string                 `protobuf:"bytes,4,opt,name=destination_volume,json=destinationVolume,proto3" json:"destination_volume,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *VirtualMachineMigrationCopySpec) Reset() {
+	*x = VirtualMachineMigrationCopySpec{}
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VirtualMachineMigrationCopySpec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VirtualMachineMigrationCopySpec) ProtoMessage() {}
+
+func (x *VirtualMachineMigrationCopySpec) ProtoReflect() protoreflect.Message {
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VirtualMachineMigrationCopySpec.ProtoReflect.Descriptor instead.
+func (*VirtualMachineMigrationCopySpec) Descriptor() ([]byte, []int) {
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *VirtualMachineMigrationCopySpec) GetSourcePool() string {
+	if x != nil {
+		return x.SourcePool
+	}
+	return ""
+}
+
+func (x *VirtualMachineMigrationCopySpec) GetSourceVolume() string {
+	if x != nil {
+		return x.SourceVolume
+	}
+	return ""
+}
+
+func (x *VirtualMachineMigrationCopySpec) GetDestinationPool() string {
+	if x != nil {
+		return x.DestinationPool
+	}
+	return ""
+}
+
+func (x *VirtualMachineMigrationCopySpec) GetDestinationVolume() string {
+	if x != nil {
+		return x.DestinationVolume
+	}
+	return ""
+}
+
 // VirtualMachineMigrationDataSpec counts the bytes of one kind of data a migration transfers.
 type VirtualMachineMigrationDataSpec struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -1752,7 +1821,7 @@ type VirtualMachineMigrationDataSpec struct {
 
 func (x *VirtualMachineMigrationDataSpec) Reset() {
 	*x = VirtualMachineMigrationDataSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[23]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1764,7 +1833,7 @@ func (x *VirtualMachineMigrationDataSpec) String() string {
 func (*VirtualMachineMigrationDataSpec) ProtoMessage() {}
 
 func (x *VirtualMachineMigrationDataSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[23]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1777,7 +1846,7 @@ func (x *VirtualMachineMigrationDataSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineMigrationDataSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrationDataSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{23}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *VirtualMachineMigrationDataSpec) GetTotal() uint64 {
@@ -1822,7 +1891,7 @@ type VirtualMachineMigrationMemorySpec struct {
 
 func (x *VirtualMachineMigrationMemorySpec) Reset() {
 	*x = VirtualMachineMigrationMemorySpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[24]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1834,7 +1903,7 @@ func (x *VirtualMachineMigrationMemorySpec) String() string {
 func (*VirtualMachineMigrationMemorySpec) ProtoMessage() {}
 
 func (x *VirtualMachineMigrationMemorySpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[24]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1847,7 +1916,7 @@ func (x *VirtualMachineMigrationMemorySpec) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VirtualMachineMigrationMemorySpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrationMemorySpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{24}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *VirtualMachineMigrationMemorySpec) GetData() *VirtualMachineMigrationDataSpec {
@@ -1890,21 +1959,25 @@ type VirtualMachineMigrationStatusSpec struct {
 	BandwidthMiBPerSecond uint64 `protobuf:"varint,7,opt,name=bandwidth_mi_b_per_second,json=bandwidthMiBPerSecond,proto3" json:"bandwidth_mi_b_per_second,omitempty"`
 	// Memory is the progress of the guest memory.
 	Memory *VirtualMachineMigrationMemorySpec `protobuf:"bytes,8,opt,name=memory,proto3" json:"memory,omitempty"`
-	// Disks is the progress of the disks, which no migration copies yet.
+	// Disks is the progress of the disks which are copied.
 	Disks *VirtualMachineMigrationDataSpec `protobuf:"bytes,9,opt,name=disks,proto3" json:"disks,omitempty"`
 	// Downtime is the pause of the guest: the expected one while the migration runs on the source, the measured one on the destination once it completed.
 	Downtime *durationpb.Duration `protobuf:"bytes,10,opt,name=downtime,proto3" json:"downtime,omitempty"`
 	// Elapsed is how long the migration lasted, or has lasted so far.
 	Elapsed *durationpb.Duration `protobuf:"bytes,11,opt,name=elapsed,proto3" json:"elapsed,omitempty"`
 	// Error is why the migration failed or was aborted.
-	Error         string `protobuf:"bytes,12,opt,name=error,proto3" json:"error,omitempty"`
+	Error string `protobuf:"bytes,12,opt,name=error,proto3" json:"error,omitempty"`
+	// Copies are the volumes the migration copies, which the source host keeps in its mark once the migration completed.
+	Copies []*VirtualMachineMigrationCopySpec `protobuf:"bytes,13,rep,name=copies,proto3" json:"copies,omitempty"`
+	// Offline says the guest never runs during the migration: its domain moves paused, and is destroyed on the destination.
+	Offline       bool `protobuf:"varint,14,opt,name=offline,proto3" json:"offline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VirtualMachineMigrationStatusSpec) Reset() {
 	*x = VirtualMachineMigrationStatusSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[25]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1916,7 +1989,7 @@ func (x *VirtualMachineMigrationStatusSpec) String() string {
 func (*VirtualMachineMigrationStatusSpec) ProtoMessage() {}
 
 func (x *VirtualMachineMigrationStatusSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[25]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1929,7 +2002,7 @@ func (x *VirtualMachineMigrationStatusSpec) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VirtualMachineMigrationStatusSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrationStatusSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{25}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *VirtualMachineMigrationStatusSpec) GetRole() enums.HypervisorhelpersVirtualMachineMigrationRole {
@@ -2016,6 +2089,20 @@ func (x *VirtualMachineMigrationStatusSpec) GetError() string {
 	return ""
 }
 
+func (x *VirtualMachineMigrationStatusSpec) GetCopies() []*VirtualMachineMigrationCopySpec {
+	if x != nil {
+		return x.Copies
+	}
+	return nil
+}
+
+func (x *VirtualMachineMigrationStatusSpec) GetOffline() bool {
+	if x != nil {
+		return x.Offline
+	}
+	return false
+}
+
 // VirtualMachinePowerOverrideSpec describes the power state a virtual machine is driven towards.
 type VirtualMachinePowerOverrideSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2029,7 +2116,7 @@ type VirtualMachinePowerOverrideSpec struct {
 
 func (x *VirtualMachinePowerOverrideSpec) Reset() {
 	*x = VirtualMachinePowerOverrideSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[26]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2041,7 +2128,7 @@ func (x *VirtualMachinePowerOverrideSpec) String() string {
 func (*VirtualMachinePowerOverrideSpec) ProtoMessage() {}
 
 func (x *VirtualMachinePowerOverrideSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[26]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2054,7 +2141,7 @@ func (x *VirtualMachinePowerOverrideSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachinePowerOverrideSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachinePowerOverrideSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{26}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *VirtualMachinePowerOverrideSpec) GetPowerState() string {
@@ -2082,7 +2169,7 @@ type VirtualMachineProfileCPUFeatureSpec struct {
 
 func (x *VirtualMachineProfileCPUFeatureSpec) Reset() {
 	*x = VirtualMachineProfileCPUFeatureSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[27]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2094,7 +2181,7 @@ func (x *VirtualMachineProfileCPUFeatureSpec) String() string {
 func (*VirtualMachineProfileCPUFeatureSpec) ProtoMessage() {}
 
 func (x *VirtualMachineProfileCPUFeatureSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[27]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2107,7 +2194,7 @@ func (x *VirtualMachineProfileCPUFeatureSpec) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use VirtualMachineProfileCPUFeatureSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineProfileCPUFeatureSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{27}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *VirtualMachineProfileCPUFeatureSpec) GetName() string {
@@ -2137,7 +2224,7 @@ type VirtualMachineProfileCPUSpec struct {
 
 func (x *VirtualMachineProfileCPUSpec) Reset() {
 	*x = VirtualMachineProfileCPUSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[28]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2149,7 +2236,7 @@ func (x *VirtualMachineProfileCPUSpec) String() string {
 func (*VirtualMachineProfileCPUSpec) ProtoMessage() {}
 
 func (x *VirtualMachineProfileCPUSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[28]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2162,7 +2249,7 @@ func (x *VirtualMachineProfileCPUSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineProfileCPUSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineProfileCPUSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{28}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *VirtualMachineProfileCPUSpec) GetMode() enums.HypervisorhelpersVirtualMachineProfileCPUMode {
@@ -2206,7 +2293,7 @@ type VirtualMachineProfileSpecSpec struct {
 
 func (x *VirtualMachineProfileSpecSpec) Reset() {
 	*x = VirtualMachineProfileSpecSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[29]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2218,7 +2305,7 @@ func (x *VirtualMachineProfileSpecSpec) String() string {
 func (*VirtualMachineProfileSpecSpec) ProtoMessage() {}
 
 func (x *VirtualMachineProfileSpecSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[29]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2231,7 +2318,7 @@ func (x *VirtualMachineProfileSpecSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineProfileSpecSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineProfileSpecSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{29}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *VirtualMachineProfileSpecSpec) GetBuiltin() bool {
@@ -2274,7 +2361,7 @@ type VirtualMachineProfileTimersSpec struct {
 
 func (x *VirtualMachineProfileTimersSpec) Reset() {
 	*x = VirtualMachineProfileTimersSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[30]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2286,7 +2373,7 @@ func (x *VirtualMachineProfileTimersSpec) String() string {
 func (*VirtualMachineProfileTimersSpec) ProtoMessage() {}
 
 func (x *VirtualMachineProfileTimersSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[30]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2299,7 +2386,7 @@ func (x *VirtualMachineProfileTimersSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineProfileTimersSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineProfileTimersSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{30}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *VirtualMachineProfileTimersSpec) GetHpet() bool {
@@ -2348,7 +2435,7 @@ type VirtualMachineSpecSpec struct {
 
 func (x *VirtualMachineSpecSpec) Reset() {
 	*x = VirtualMachineSpecSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[31]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2360,7 +2447,7 @@ func (x *VirtualMachineSpecSpec) String() string {
 func (*VirtualMachineSpecSpec) ProtoMessage() {}
 
 func (x *VirtualMachineSpecSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[31]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2373,7 +2460,7 @@ func (x *VirtualMachineSpecSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineSpecSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineSpecSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{31}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *VirtualMachineSpecSpec) GetCpu() *VirtualMachineCPUSpec {
@@ -2483,7 +2570,7 @@ type VirtualMachineStatusSpec struct {
 
 func (x *VirtualMachineStatusSpec) Reset() {
 	*x = VirtualMachineStatusSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[32]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2495,7 +2582,7 @@ func (x *VirtualMachineStatusSpec) String() string {
 func (*VirtualMachineStatusSpec) ProtoMessage() {}
 
 func (x *VirtualMachineStatusSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[32]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2508,7 +2595,7 @@ func (x *VirtualMachineStatusSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineStatusSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineStatusSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{32}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *VirtualMachineStatusSpec) GetPowerState() enums.HypervisorhelpersVirtualMachinePowerState {
@@ -2571,7 +2658,7 @@ type VirtualMachineVCPUPinSpec struct {
 
 func (x *VirtualMachineVCPUPinSpec) Reset() {
 	*x = VirtualMachineVCPUPinSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[33]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2583,7 +2670,7 @@ func (x *VirtualMachineVCPUPinSpec) String() string {
 func (*VirtualMachineVCPUPinSpec) ProtoMessage() {}
 
 func (x *VirtualMachineVCPUPinSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[33]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2596,7 +2683,7 @@ func (x *VirtualMachineVCPUPinSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineVCPUPinSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineVCPUPinSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{33}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *VirtualMachineVCPUPinSpec) GetVcpu() uint32 {
@@ -2624,7 +2711,7 @@ type VirtualMachineVideoSpec struct {
 
 func (x *VirtualMachineVideoSpec) Reset() {
 	*x = VirtualMachineVideoSpec{}
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[34]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2636,7 +2723,7 @@ func (x *VirtualMachineVideoSpec) String() string {
 func (*VirtualMachineVideoSpec) ProtoMessage() {}
 
 func (x *VirtualMachineVideoSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[34]
+	mi := &file_resource_definitions_hypervisor_hypervisor_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2649,7 +2736,7 @@ func (x *VirtualMachineVideoSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineVideoSpec.ProtoReflect.Descriptor instead.
 func (*VirtualMachineVideoSpec) Descriptor() ([]byte, []int) {
-	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{34}
+	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *VirtualMachineVideoSpec) GetModel() string {
@@ -2810,7 +2897,13 @@ const file_resource_definitions_hypervisor_hypervisor_proto_rawDesc = "" +
 	"\n" +
 	"ballooning\x18\x02 \x01(\v2I.talos.resource.definitions.hypervisor.VirtualMachineMemoryBallooningSpecR\n" +
 	"ballooning\x12W\n" +
-	"\x04numa\x18\x03 \x01(\v2C.talos.resource.definitions.hypervisor.VirtualMachineMemoryNUMASpecR\x04numa\"\x9d\x01\n" +
+	"\x04numa\x18\x03 \x01(\v2C.talos.resource.definitions.hypervisor.VirtualMachineMemoryNUMASpecR\x04numa\"\xc1\x01\n" +
+	"\x1fVirtualMachineMigrationCopySpec\x12\x1f\n" +
+	"\vsource_pool\x18\x01 \x01(\tR\n" +
+	"sourcePool\x12#\n" +
+	"\rsource_volume\x18\x02 \x01(\tR\fsourceVolume\x12)\n" +
+	"\x10destination_pool\x18\x03 \x01(\tR\x0fdestinationPool\x12-\n" +
+	"\x12destination_volume\x18\x04 \x01(\tR\x11destinationVolume\"\x9d\x01\n" +
 	"\x1fVirtualMachineMigrationDataSpec\x12\x14\n" +
 	"\x05total\x18\x01 \x01(\x04R\x05total\x12\x1c\n" +
 	"\tprocessed\x18\x02 \x01(\x04R\tprocessed\x12\x1c\n" +
@@ -2819,7 +2912,7 @@ const file_resource_definitions_hypervisor_hypervisor_proto_rawDesc = "" +
 	"!VirtualMachineMigrationMemorySpec\x12Z\n" +
 	"\x04data\x18\x01 \x01(\v2F.talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpecR\x04data\x12\x12\n" +
 	"\x04pass\x18\x02 \x01(\x04R\x04pass\x123\n" +
-	"\x16dirty_bytes_per_second\x18\x03 \x01(\x04R\x13dirtyBytesPerSecond\"\xb9\x06\n" +
+	"\x16dirty_bytes_per_second\x18\x03 \x01(\x04R\x13dirtyBytesPerSecond\"\xb3\a\n" +
 	"!VirtualMachineMigrationStatusSpec\x12b\n" +
 	"\x04role\x18\x01 \x01(\x0e2N.talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRoleR\x04role\x12e\n" +
 	"\x05phase\x18\x02 \x01(\x0e2O.talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhaseR\x05phase\x12!\n" +
@@ -2833,7 +2926,9 @@ const file_resource_definitions_hypervisor_hypervisor_proto_rawDesc = "" +
 	"\bdowntime\x18\n" +
 	" \x01(\v2\x19.google.protobuf.DurationR\bdowntime\x123\n" +
 	"\aelapsed\x18\v \x01(\v2\x19.google.protobuf.DurationR\aelapsed\x12\x14\n" +
-	"\x05error\x18\f \x01(\tR\x05error\"e\n" +
+	"\x05error\x18\f \x01(\tR\x05error\x12^\n" +
+	"\x06copies\x18\r \x03(\v2F.talos.resource.definitions.hypervisor.VirtualMachineMigrationCopySpecR\x06copies\x12\x18\n" +
+	"\aoffline\x18\x0e \x01(\bR\aoffline\"e\n" +
 	"\x1fVirtualMachinePowerOverrideSpec\x12\x1f\n" +
 	"\vpower_state\x18\x01 \x01(\tR\n" +
 	"powerState\x12!\n" +
@@ -2905,7 +3000,7 @@ func file_resource_definitions_hypervisor_hypervisor_proto_rawDescGZIP() []byte 
 	return file_resource_definitions_hypervisor_hypervisor_proto_rawDescData
 }
 
-var file_resource_definitions_hypervisor_hypervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_resource_definitions_hypervisor_hypervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_resource_definitions_hypervisor_hypervisor_proto_goTypes = []any{
 	(*CloudInitSpecSpec)(nil),                                         // 0: talos.resource.definitions.hypervisor.CloudInitSpecSpec
 	(*CloudInitStatusSpec)(nil),                                       // 1: talos.resource.definitions.hypervisor.CloudInitStatusSpec
@@ -2930,86 +3025,88 @@ var file_resource_definitions_hypervisor_hypervisor_proto_goTypes = []any{
 	(*VirtualMachineMemoryBallooningSpec)(nil),                        // 20: talos.resource.definitions.hypervisor.VirtualMachineMemoryBallooningSpec
 	(*VirtualMachineMemoryNUMASpec)(nil),                              // 21: talos.resource.definitions.hypervisor.VirtualMachineMemoryNUMASpec
 	(*VirtualMachineMemorySpec)(nil),                                  // 22: talos.resource.definitions.hypervisor.VirtualMachineMemorySpec
-	(*VirtualMachineMigrationDataSpec)(nil),                           // 23: talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
-	(*VirtualMachineMigrationMemorySpec)(nil),                         // 24: talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec
-	(*VirtualMachineMigrationStatusSpec)(nil),                         // 25: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec
-	(*VirtualMachinePowerOverrideSpec)(nil),                           // 26: talos.resource.definitions.hypervisor.VirtualMachinePowerOverrideSpec
-	(*VirtualMachineProfileCPUFeatureSpec)(nil),                       // 27: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec
-	(*VirtualMachineProfileCPUSpec)(nil),                              // 28: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec
-	(*VirtualMachineProfileSpecSpec)(nil),                             // 29: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec
-	(*VirtualMachineProfileTimersSpec)(nil),                           // 30: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec
-	(*VirtualMachineSpecSpec)(nil),                                    // 31: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec
-	(*VirtualMachineStatusSpec)(nil),                                  // 32: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec
-	(*VirtualMachineVCPUPinSpec)(nil),                                 // 33: talos.resource.definitions.hypervisor.VirtualMachineVCPUPinSpec
-	(*VirtualMachineVideoSpec)(nil),                                   // 34: talos.resource.definitions.hypervisor.VirtualMachineVideoSpec
-	(enums.HypervisorCloudInitPhase)(0),                               // 35: talos.resource.definitions.enums.HypervisorCloudInitPhase
-	(enums.HypervisorContentLibraryPhase)(0),                          // 36: talos.resource.definitions.enums.HypervisorContentLibraryPhase
-	(enums.HypervisorVirtualMachineDiskPhase)(0),                      // 37: talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase
-	(enums.HypervisorhelpersVirtualMachinePowerState)(0),              // 38: talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
-	(*common.NetIPPrefix)(nil),                                        // 39: common.NetIPPrefix
-	(*timestamppb.Timestamp)(nil),                                     // 40: google.protobuf.Timestamp
-	(enums.HypervisorhelpersVirtualMachineMigrationRole)(0),           // 41: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole
-	(enums.HypervisorhelpersVirtualMachineMigrationPhase)(0),          // 42: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
-	(*common.NetIP)(nil),                                              // 43: common.NetIP
-	(*durationpb.Duration)(nil),                                       // 44: google.protobuf.Duration
-	(enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy)(0), // 45: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
-	(enums.HypervisorhelpersVirtualMachineProfileCPUMode)(0),          // 46: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode
-	(enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy)(0),    // 47: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy
-	(enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy)(0),    // 48: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy
-	(enums.HypervisorhelpersVirtualMachineStage)(0),                   // 49: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage
+	(*VirtualMachineMigrationCopySpec)(nil),                           // 23: talos.resource.definitions.hypervisor.VirtualMachineMigrationCopySpec
+	(*VirtualMachineMigrationDataSpec)(nil),                           // 24: talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
+	(*VirtualMachineMigrationMemorySpec)(nil),                         // 25: talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec
+	(*VirtualMachineMigrationStatusSpec)(nil),                         // 26: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec
+	(*VirtualMachinePowerOverrideSpec)(nil),                           // 27: talos.resource.definitions.hypervisor.VirtualMachinePowerOverrideSpec
+	(*VirtualMachineProfileCPUFeatureSpec)(nil),                       // 28: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec
+	(*VirtualMachineProfileCPUSpec)(nil),                              // 29: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec
+	(*VirtualMachineProfileSpecSpec)(nil),                             // 30: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec
+	(*VirtualMachineProfileTimersSpec)(nil),                           // 31: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec
+	(*VirtualMachineSpecSpec)(nil),                                    // 32: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec
+	(*VirtualMachineStatusSpec)(nil),                                  // 33: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec
+	(*VirtualMachineVCPUPinSpec)(nil),                                 // 34: talos.resource.definitions.hypervisor.VirtualMachineVCPUPinSpec
+	(*VirtualMachineVideoSpec)(nil),                                   // 35: talos.resource.definitions.hypervisor.VirtualMachineVideoSpec
+	(enums.HypervisorCloudInitPhase)(0),                               // 36: talos.resource.definitions.enums.HypervisorCloudInitPhase
+	(enums.HypervisorContentLibraryPhase)(0),                          // 37: talos.resource.definitions.enums.HypervisorContentLibraryPhase
+	(enums.HypervisorVirtualMachineDiskPhase)(0),                      // 38: talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase
+	(enums.HypervisorhelpersVirtualMachinePowerState)(0),              // 39: talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
+	(*common.NetIPPrefix)(nil),                                        // 40: common.NetIPPrefix
+	(*timestamppb.Timestamp)(nil),                                     // 41: google.protobuf.Timestamp
+	(enums.HypervisorhelpersVirtualMachineMigrationRole)(0),           // 42: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole
+	(enums.HypervisorhelpersVirtualMachineMigrationPhase)(0),          // 43: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
+	(*common.NetIP)(nil),                                              // 44: common.NetIP
+	(*durationpb.Duration)(nil),                                       // 45: google.protobuf.Duration
+	(enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy)(0), // 46: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
+	(enums.HypervisorhelpersVirtualMachineProfileCPUMode)(0),          // 47: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode
+	(enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy)(0),    // 48: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy
+	(enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy)(0),    // 49: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy
+	(enums.HypervisorhelpersVirtualMachineStage)(0),                   // 50: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage
 }
 var file_resource_definitions_hypervisor_hypervisor_proto_depIdxs = []int32{
-	35, // 0: talos.resource.definitions.hypervisor.CloudInitStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorCloudInitPhase
-	36, // 1: talos.resource.definitions.hypervisor.ContentLibraryStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorContentLibraryPhase
-	33, // 2: talos.resource.definitions.hypervisor.VirtualMachineCPUSpec.pins:type_name -> talos.resource.definitions.hypervisor.VirtualMachineVCPUPinSpec
+	36, // 0: talos.resource.definitions.hypervisor.CloudInitStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorCloudInitPhase
+	37, // 1: talos.resource.definitions.hypervisor.ContentLibraryStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorContentLibraryPhase
+	34, // 2: talos.resource.definitions.hypervisor.VirtualMachineCPUSpec.pins:type_name -> talos.resource.definitions.hypervisor.VirtualMachineVCPUPinSpec
 	6,  // 3: talos.resource.definitions.hypervisor.VirtualMachineCPUSpec.topology:type_name -> talos.resource.definitions.hypervisor.VirtualMachineCPUTopologySpec
 	9,  // 4: talos.resource.definitions.hypervisor.VirtualMachineDiskProvisionSpec.from_image:type_name -> talos.resource.definitions.hypervisor.VirtualMachineDiskFromImageSpec
 	10, // 5: talos.resource.definitions.hypervisor.VirtualMachineDiskSpec.provision:type_name -> talos.resource.definitions.hypervisor.VirtualMachineDiskProvisionSpec
-	37, // 6: talos.resource.definitions.hypervisor.VirtualMachineDiskStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase
+	38, // 6: talos.resource.definitions.hypervisor.VirtualMachineDiskStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase
 	9,  // 7: talos.resource.definitions.hypervisor.VirtualMachineDiskStatusSpec.image:type_name -> talos.resource.definitions.hypervisor.VirtualMachineDiskFromImageSpec
-	38, // 8: talos.resource.definitions.hypervisor.VirtualMachineDomainStatusSpec.power_state:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
+	39, // 8: talos.resource.definitions.hypervisor.VirtualMachineDomainStatusSpec.power_state:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
 	16, // 9: talos.resource.definitions.hypervisor.VirtualMachineDomainStatusSpec.interfaces:type_name -> talos.resource.definitions.hypervisor.VirtualMachineGuestInterfaceSpec
-	39, // 10: talos.resource.definitions.hypervisor.VirtualMachineGuestInterfaceSpec.ip_addresses:type_name -> common.NetIPPrefix
+	40, // 10: talos.resource.definitions.hypervisor.VirtualMachineGuestInterfaceSpec.ip_addresses:type_name -> common.NetIPPrefix
 	3,  // 11: talos.resource.definitions.hypervisor.VirtualMachineGuestSpec.agent:type_name -> talos.resource.definitions.hypervisor.VirtualMachineAgentSpec
-	40, // 12: talos.resource.definitions.hypervisor.VirtualMachineLifecycleSpec.shutdown_deadline:type_name -> google.protobuf.Timestamp
+	41, // 12: talos.resource.definitions.hypervisor.VirtualMachineLifecycleSpec.shutdown_deadline:type_name -> google.protobuf.Timestamp
 	20, // 13: talos.resource.definitions.hypervisor.VirtualMachineMemorySpec.ballooning:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMemoryBallooningSpec
 	21, // 14: talos.resource.definitions.hypervisor.VirtualMachineMemorySpec.numa:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMemoryNUMASpec
-	23, // 15: talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec.data:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
-	41, // 16: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.role:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole
-	42, // 17: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
-	43, // 18: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.peer:type_name -> common.NetIP
-	40, // 19: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.started:type_name -> google.protobuf.Timestamp
-	40, // 20: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.finished:type_name -> google.protobuf.Timestamp
-	44, // 21: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.max_downtime:type_name -> google.protobuf.Duration
-	24, // 22: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.memory:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec
-	23, // 23: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.disks:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
-	44, // 24: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.downtime:type_name -> google.protobuf.Duration
-	44, // 25: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.elapsed:type_name -> google.protobuf.Duration
-	45, // 26: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec.policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
-	46, // 27: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec.mode:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode
-	27, // 28: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec.features:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec
-	28, // 29: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec.cpu:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec
-	30, // 30: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec.timers:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec
-	47, // 31: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec.rtc_tick_policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy
-	48, // 32: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec.pit_tick_policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy
-	5,  // 33: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.cpu:type_name -> talos.resource.definitions.hypervisor.VirtualMachineCPUSpec
-	22, // 34: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.memory:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMemorySpec
-	15, // 35: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.firmware:type_name -> talos.resource.definitions.hypervisor.VirtualMachineFirmwareSpec
-	8,  // 36: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.console:type_name -> talos.resource.definitions.hypervisor.VirtualMachineConsoleSpec
-	11, // 37: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.disks:type_name -> talos.resource.definitions.hypervisor.VirtualMachineDiskSpec
-	18, // 38: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.interfaces:type_name -> talos.resource.definitions.hypervisor.VirtualMachineInterfaceSpec
-	7,  // 39: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.cloud_init:type_name -> talos.resource.definitions.hypervisor.VirtualMachineCloudInitSpec
-	17, // 40: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.guest:type_name -> talos.resource.definitions.hypervisor.VirtualMachineGuestSpec
-	34, // 41: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.video:type_name -> talos.resource.definitions.hypervisor.VirtualMachineVideoSpec
-	38, // 42: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.power_state:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
-	49, // 43: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.stage:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage
-	16, // 44: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.interfaces:type_name -> talos.resource.definitions.hypervisor.VirtualMachineGuestInterfaceSpec
-	40, // 45: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.state_since:type_name -> google.protobuf.Timestamp
-	46, // [46:46] is the sub-list for method output_type
-	46, // [46:46] is the sub-list for method input_type
-	46, // [46:46] is the sub-list for extension type_name
-	46, // [46:46] is the sub-list for extension extendee
-	0,  // [0:46] is the sub-list for field type_name
+	24, // 15: talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec.data:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
+	42, // 16: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.role:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole
+	43, // 17: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.phase:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
+	44, // 18: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.peer:type_name -> common.NetIP
+	41, // 19: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.started:type_name -> google.protobuf.Timestamp
+	41, // 20: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.finished:type_name -> google.protobuf.Timestamp
+	45, // 21: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.max_downtime:type_name -> google.protobuf.Duration
+	25, // 22: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.memory:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec
+	24, // 23: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.disks:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec
+	45, // 24: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.downtime:type_name -> google.protobuf.Duration
+	45, // 25: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.elapsed:type_name -> google.protobuf.Duration
+	23, // 26: talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec.copies:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMigrationCopySpec
+	46, // 27: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec.policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
+	47, // 28: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec.mode:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode
+	28, // 29: talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec.features:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec
+	29, // 30: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec.cpu:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec
+	31, // 31: talos.resource.definitions.hypervisor.VirtualMachineProfileSpecSpec.timers:type_name -> talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec
+	48, // 32: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec.rtc_tick_policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy
+	49, // 33: talos.resource.definitions.hypervisor.VirtualMachineProfileTimersSpec.pit_tick_policy:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy
+	5,  // 34: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.cpu:type_name -> talos.resource.definitions.hypervisor.VirtualMachineCPUSpec
+	22, // 35: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.memory:type_name -> talos.resource.definitions.hypervisor.VirtualMachineMemorySpec
+	15, // 36: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.firmware:type_name -> talos.resource.definitions.hypervisor.VirtualMachineFirmwareSpec
+	8,  // 37: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.console:type_name -> talos.resource.definitions.hypervisor.VirtualMachineConsoleSpec
+	11, // 38: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.disks:type_name -> talos.resource.definitions.hypervisor.VirtualMachineDiskSpec
+	18, // 39: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.interfaces:type_name -> talos.resource.definitions.hypervisor.VirtualMachineInterfaceSpec
+	7,  // 40: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.cloud_init:type_name -> talos.resource.definitions.hypervisor.VirtualMachineCloudInitSpec
+	17, // 41: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.guest:type_name -> talos.resource.definitions.hypervisor.VirtualMachineGuestSpec
+	35, // 42: talos.resource.definitions.hypervisor.VirtualMachineSpecSpec.video:type_name -> talos.resource.definitions.hypervisor.VirtualMachineVideoSpec
+	39, // 43: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.power_state:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState
+	50, // 44: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.stage:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage
+	16, // 45: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.interfaces:type_name -> talos.resource.definitions.hypervisor.VirtualMachineGuestInterfaceSpec
+	41, // 46: talos.resource.definitions.hypervisor.VirtualMachineStatusSpec.state_since:type_name -> google.protobuf.Timestamp
+	47, // [47:47] is the sub-list for method output_type
+	47, // [47:47] is the sub-list for method input_type
+	47, // [47:47] is the sub-list for extension type_name
+	47, // [47:47] is the sub-list for extension extendee
+	0,  // [0:47] is the sub-list for field type_name
 }
 
 func init() { file_resource_definitions_hypervisor_hypervisor_proto_init() }
@@ -3023,7 +3120,7 @@ func file_resource_definitions_hypervisor_hypervisor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_resource_definitions_hypervisor_hypervisor_proto_rawDesc), len(file_resource_definitions_hypervisor_hypervisor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

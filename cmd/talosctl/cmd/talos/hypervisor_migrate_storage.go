@@ -19,6 +19,7 @@ import (
 
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
+	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/storage"
 )
@@ -241,6 +242,40 @@ func copiedDisks(source, destination []hypervisor.VirtualMachineDiskStatusSpec, 
 }
 
 // copyTargets finds the volumes the destination holds for the disks which are copied, even those it did not finish provisioning.
+// startedCopies returns the copies the source recorded for its migration, whatever its phase, or nil when it recorded none.
+func startedCopies(status hypervisor.VirtualMachineMigrationStatusSpec, found bool, disks []hypervisor.VirtualMachineDiskStatusSpec) []diskCopy {
+	if !found || status.Role != hypervisorhelpers.VirtualMachineMigrationRoleSource || len(status.Copies) == 0 {
+		return nil
+	}
+
+	return recordedCopies(status.Copies, disks)
+}
+
+// recordedCopies turns the copies a node recorded into disk copies, named and located by the disks it declares.
+func recordedCopies(recorded []hypervisor.VirtualMachineMigrationCopySpec, disks []hypervisor.VirtualMachineDiskStatusSpec) []diskCopy {
+	copies := make([]diskCopy, 0, len(recorded))
+
+	for _, r := range recorded {
+		c := diskCopy{
+			name:              r.SourceVolume,
+			pool:              r.SourcePool,
+			destinationPool:   r.DestinationPool,
+			volume:            r.SourceVolume,
+			destinationVolume: r.DestinationVolume,
+		}
+
+		if index := slices.IndexFunc(disks, func(disk hypervisor.VirtualMachineDiskStatusSpec) bool {
+			return disk.Pool == r.SourcePool && volumeName(disk) == r.SourceVolume
+		}); index >= 0 {
+			c.name, c.path = disks[index].Name, disks[index].SourcePath
+		}
+
+		copies = append(copies, c)
+	}
+
+	return copies
+}
+
 func copyTargets(source, destination []hypervisor.VirtualMachineDiskStatusSpec, mapping storageMapping) []diskCopy {
 	var targets []diskCopy
 

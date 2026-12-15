@@ -32,6 +32,8 @@ type VirtualMachineMigrateIncomingRequest struct {
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Address of the source host, the only peer allowed on the opened port.
 	SourceAddress string `protobuf:"bytes,2,opt,name=source_address,json=sourceAddress,proto3" json:"source_address,omitempty"`
+	// The migration is offline: the domain arrives paused, and is complete as such.
+	Offline       bool `protobuf:"varint,3,opt,name=offline,proto3" json:"offline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -78,6 +80,13 @@ func (x *VirtualMachineMigrateIncomingRequest) GetSourceAddress() string {
 		return x.SourceAddress
 	}
 	return ""
+}
+
+func (x *VirtualMachineMigrateIncomingRequest) GetOffline() bool {
+	if x != nil {
+		return x.Offline
+	}
+	return false
 }
 
 type VirtualMachineMigrateIncomingResponse struct {
@@ -145,7 +154,7 @@ func (x *VirtualMachineMigrateIncomingResponse) GetToken() []byte {
 
 type VirtualMachineMigrateRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Name of the virtual machine, which must be running and ready.
+	// Name of the virtual machine, which must be running and ready, or stopped and ready when offline is set.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Address of the destination host.
 	DestinationAddress string `protobuf:"bytes,2,opt,name=destination_address,json=destinationAddress,proto3" json:"destination_address,omitempty"`
@@ -174,6 +183,11 @@ type VirtualMachineMigrateRequest struct {
 	// Paths on this host of the disks to copy, whatever their path on the destination: the two hosts
 	// may hold a local storage pool of the same name at the same path.
 	CopyDiskPaths []string `protobuf:"bytes,12,rep,name=copy_disk_paths,json=copyDiskPaths,proto3" json:"copy_disk_paths,omitempty"`
+	// Migrate a stopped virtual machine: this host creates its domain paused, from its rendered definition,
+	// and migrates it. The guest never runs. A domain which is already here is refused.
+	Offline bool `protobuf:"varint,13,opt,name=offline,proto3" json:"offline,omitempty"`
+	// Volumes copied, which this host records in the mark it writes when the migration completed.
+	Copies        []*VirtualMachineDiskCopy `protobuf:"bytes,14,rep,name=copies,proto3" json:"copies,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -292,6 +306,75 @@ func (x *VirtualMachineMigrateRequest) GetCopyDiskPaths() []string {
 	return nil
 }
 
+func (x *VirtualMachineMigrateRequest) GetOffline() bool {
+	if x != nil {
+		return x.Offline
+	}
+	return false
+}
+
+func (x *VirtualMachineMigrateRequest) GetCopies() []*VirtualMachineDiskCopy {
+	if x != nil {
+		return x.Copies
+	}
+	return nil
+}
+
+// VirtualMachineDiskCopy names the volume a disk is copied from, and the one it is copied to, on another host.
+type VirtualMachineDiskCopy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Volume on this host.
+	Source *VirtualMachineVolume `protobuf:"bytes,1,opt,name=source,proto3" json:"source,omitempty"`
+	// Volume on the other host.
+	Destination   *VirtualMachineVolume `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VirtualMachineDiskCopy) Reset() {
+	*x = VirtualMachineDiskCopy{}
+	mi := &file_machine_hypervisor_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VirtualMachineDiskCopy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VirtualMachineDiskCopy) ProtoMessage() {}
+
+func (x *VirtualMachineDiskCopy) ProtoReflect() protoreflect.Message {
+	mi := &file_machine_hypervisor_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VirtualMachineDiskCopy.ProtoReflect.Descriptor instead.
+func (*VirtualMachineDiskCopy) Descriptor() ([]byte, []int) {
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *VirtualMachineDiskCopy) GetSource() *VirtualMachineVolume {
+	if x != nil {
+		return x.Source
+	}
+	return nil
+}
+
+func (x *VirtualMachineDiskCopy) GetDestination() *VirtualMachineVolume {
+	if x != nil {
+		return x.Destination
+	}
+	return nil
+}
+
 type VirtualMachineMigrateAbortRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Name of the virtual machine whose migration is aborted.
@@ -302,7 +385,7 @@ type VirtualMachineMigrateAbortRequest struct {
 
 func (x *VirtualMachineMigrateAbortRequest) Reset() {
 	*x = VirtualMachineMigrateAbortRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[3]
+	mi := &file_machine_hypervisor_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +397,7 @@ func (x *VirtualMachineMigrateAbortRequest) String() string {
 func (*VirtualMachineMigrateAbortRequest) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateAbortRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[3]
+	mi := &file_machine_hypervisor_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +410,7 @@ func (x *VirtualMachineMigrateAbortRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VirtualMachineMigrateAbortRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateAbortRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{3}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *VirtualMachineMigrateAbortRequest) GetName() string {
@@ -345,7 +428,7 @@ type VirtualMachineMigrateAbortResponse struct {
 
 func (x *VirtualMachineMigrateAbortResponse) Reset() {
 	*x = VirtualMachineMigrateAbortResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[4]
+	mi := &file_machine_hypervisor_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -357,7 +440,7 @@ func (x *VirtualMachineMigrateAbortResponse) String() string {
 func (*VirtualMachineMigrateAbortResponse) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateAbortResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[4]
+	mi := &file_machine_hypervisor_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -370,7 +453,7 @@ func (x *VirtualMachineMigrateAbortResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use VirtualMachineMigrateAbortResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateAbortResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{4}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{5}
 }
 
 // VirtualMachineVolume names a volume of a storage pool: a file in the directory of the pool.
@@ -386,7 +469,7 @@ type VirtualMachineVolume struct {
 
 func (x *VirtualMachineVolume) Reset() {
 	*x = VirtualMachineVolume{}
-	mi := &file_machine_hypervisor_proto_msgTypes[5]
+	mi := &file_machine_hypervisor_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -398,7 +481,7 @@ func (x *VirtualMachineVolume) String() string {
 func (*VirtualMachineVolume) ProtoMessage() {}
 
 func (x *VirtualMachineVolume) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[5]
+	mi := &file_machine_hypervisor_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -411,7 +494,7 @@ func (x *VirtualMachineVolume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineVolume.ProtoReflect.Descriptor instead.
 func (*VirtualMachineVolume) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{5}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *VirtualMachineVolume) GetPool() string {
@@ -440,7 +523,7 @@ type VirtualMachineMigrateEndRequest struct {
 
 func (x *VirtualMachineMigrateEndRequest) Reset() {
 	*x = VirtualMachineMigrateEndRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[6]
+	mi := &file_machine_hypervisor_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -452,7 +535,7 @@ func (x *VirtualMachineMigrateEndRequest) String() string {
 func (*VirtualMachineMigrateEndRequest) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateEndRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[6]
+	mi := &file_machine_hypervisor_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -465,7 +548,7 @@ func (x *VirtualMachineMigrateEndRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineMigrateEndRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateEndRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{6}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VirtualMachineMigrateEndRequest) GetName() string {
@@ -497,7 +580,7 @@ type VirtualMachineRetiredVolume struct {
 
 func (x *VirtualMachineRetiredVolume) Reset() {
 	*x = VirtualMachineRetiredVolume{}
-	mi := &file_machine_hypervisor_proto_msgTypes[7]
+	mi := &file_machine_hypervisor_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -509,7 +592,7 @@ func (x *VirtualMachineRetiredVolume) String() string {
 func (*VirtualMachineRetiredVolume) ProtoMessage() {}
 
 func (x *VirtualMachineRetiredVolume) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[7]
+	mi := &file_machine_hypervisor_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -522,7 +605,7 @@ func (x *VirtualMachineRetiredVolume) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineRetiredVolume.ProtoReflect.Descriptor instead.
 func (*VirtualMachineRetiredVolume) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{7}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *VirtualMachineRetiredVolume) GetPool() string {
@@ -556,7 +639,7 @@ type VirtualMachineMigrateEndResponse struct {
 
 func (x *VirtualMachineMigrateEndResponse) Reset() {
 	*x = VirtualMachineMigrateEndResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[8]
+	mi := &file_machine_hypervisor_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -568,7 +651,7 @@ func (x *VirtualMachineMigrateEndResponse) String() string {
 func (*VirtualMachineMigrateEndResponse) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateEndResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[8]
+	mi := &file_machine_hypervisor_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -581,7 +664,7 @@ func (x *VirtualMachineMigrateEndResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineMigrateEndResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateEndResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{8}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *VirtualMachineMigrateEndResponse) GetRetired() []*VirtualMachineRetiredVolume {
@@ -608,7 +691,7 @@ type VirtualMachineMigrateDataProgress struct {
 
 func (x *VirtualMachineMigrateDataProgress) Reset() {
 	*x = VirtualMachineMigrateDataProgress{}
-	mi := &file_machine_hypervisor_proto_msgTypes[9]
+	mi := &file_machine_hypervisor_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -620,7 +703,7 @@ func (x *VirtualMachineMigrateDataProgress) String() string {
 func (*VirtualMachineMigrateDataProgress) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateDataProgress) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[9]
+	mi := &file_machine_hypervisor_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -633,7 +716,7 @@ func (x *VirtualMachineMigrateDataProgress) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use VirtualMachineMigrateDataProgress.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateDataProgress) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{9}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *VirtualMachineMigrateDataProgress) GetTotal() uint64 {
@@ -687,7 +770,7 @@ type VirtualMachineMigrateResponse struct {
 
 func (x *VirtualMachineMigrateResponse) Reset() {
 	*x = VirtualMachineMigrateResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[10]
+	mi := &file_machine_hypervisor_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -699,7 +782,7 @@ func (x *VirtualMachineMigrateResponse) String() string {
 func (*VirtualMachineMigrateResponse) ProtoMessage() {}
 
 func (x *VirtualMachineMigrateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[10]
+	mi := &file_machine_hypervisor_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -712,7 +795,7 @@ func (x *VirtualMachineMigrateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineMigrateResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineMigrateResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{10}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *VirtualMachineMigrateResponse) GetPhase() enums.HypervisorhelpersVirtualMachineMigrationPhase {
@@ -780,7 +863,7 @@ type VirtualMachineScreenshotRequest struct {
 
 func (x *VirtualMachineScreenshotRequest) Reset() {
 	*x = VirtualMachineScreenshotRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[11]
+	mi := &file_machine_hypervisor_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -792,7 +875,7 @@ func (x *VirtualMachineScreenshotRequest) String() string {
 func (*VirtualMachineScreenshotRequest) ProtoMessage() {}
 
 func (x *VirtualMachineScreenshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[11]
+	mi := &file_machine_hypervisor_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -805,7 +888,7 @@ func (x *VirtualMachineScreenshotRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineScreenshotRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineScreenshotRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{11}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *VirtualMachineScreenshotRequest) GetName() string {
@@ -842,7 +925,7 @@ type VNCRequest struct {
 
 func (x *VNCRequest) Reset() {
 	*x = VNCRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[12]
+	mi := &file_machine_hypervisor_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +937,7 @@ func (x *VNCRequest) String() string {
 func (*VNCRequest) ProtoMessage() {}
 
 func (x *VNCRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[12]
+	mi := &file_machine_hypervisor_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +950,7 @@ func (x *VNCRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VNCRequest.ProtoReflect.Descriptor instead.
 func (*VNCRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{12}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VNCRequest) GetRequest() isVNCRequest_Request {
@@ -920,7 +1003,7 @@ type VNCAttach struct {
 
 func (x *VNCAttach) Reset() {
 	*x = VNCAttach{}
-	mi := &file_machine_hypervisor_proto_msgTypes[13]
+	mi := &file_machine_hypervisor_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -932,7 +1015,7 @@ func (x *VNCAttach) String() string {
 func (*VNCAttach) ProtoMessage() {}
 
 func (x *VNCAttach) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[13]
+	mi := &file_machine_hypervisor_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -945,7 +1028,7 @@ func (x *VNCAttach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VNCAttach.ProtoReflect.Descriptor instead.
 func (*VNCAttach) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{13}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *VNCAttach) GetName() string {
@@ -964,7 +1047,7 @@ type VNCResponse struct {
 
 func (x *VNCResponse) Reset() {
 	*x = VNCResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[14]
+	mi := &file_machine_hypervisor_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -976,7 +1059,7 @@ func (x *VNCResponse) String() string {
 func (*VNCResponse) ProtoMessage() {}
 
 func (x *VNCResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[14]
+	mi := &file_machine_hypervisor_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -989,7 +1072,7 @@ func (x *VNCResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VNCResponse.ProtoReflect.Descriptor instead.
 func (*VNCResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{14}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *VNCResponse) GetData() []byte {
@@ -1009,7 +1092,7 @@ type VirtualMachineStartRequest struct {
 
 func (x *VirtualMachineStartRequest) Reset() {
 	*x = VirtualMachineStartRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[15]
+	mi := &file_machine_hypervisor_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1021,7 +1104,7 @@ func (x *VirtualMachineStartRequest) String() string {
 func (*VirtualMachineStartRequest) ProtoMessage() {}
 
 func (x *VirtualMachineStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[15]
+	mi := &file_machine_hypervisor_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1034,7 +1117,7 @@ func (x *VirtualMachineStartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineStartRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineStartRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{15}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *VirtualMachineStartRequest) GetName() string {
@@ -1052,7 +1135,7 @@ type VirtualMachineStartResponse struct {
 
 func (x *VirtualMachineStartResponse) Reset() {
 	*x = VirtualMachineStartResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[16]
+	mi := &file_machine_hypervisor_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1064,7 +1147,7 @@ func (x *VirtualMachineStartResponse) String() string {
 func (*VirtualMachineStartResponse) ProtoMessage() {}
 
 func (x *VirtualMachineStartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[16]
+	mi := &file_machine_hypervisor_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1077,7 +1160,7 @@ func (x *VirtualMachineStartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineStartResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineStartResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{16}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{17}
 }
 
 type VirtualMachineStopRequest struct {
@@ -1094,7 +1177,7 @@ type VirtualMachineStopRequest struct {
 
 func (x *VirtualMachineStopRequest) Reset() {
 	*x = VirtualMachineStopRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[17]
+	mi := &file_machine_hypervisor_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1106,7 +1189,7 @@ func (x *VirtualMachineStopRequest) String() string {
 func (*VirtualMachineStopRequest) ProtoMessage() {}
 
 func (x *VirtualMachineStopRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[17]
+	mi := &file_machine_hypervisor_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1119,7 +1202,7 @@ func (x *VirtualMachineStopRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineStopRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineStopRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{17}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *VirtualMachineStopRequest) GetName() string {
@@ -1144,7 +1227,7 @@ type VirtualMachineStopResponse struct {
 
 func (x *VirtualMachineStopResponse) Reset() {
 	*x = VirtualMachineStopResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[18]
+	mi := &file_machine_hypervisor_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1156,7 +1239,7 @@ func (x *VirtualMachineStopResponse) String() string {
 func (*VirtualMachineStopResponse) ProtoMessage() {}
 
 func (x *VirtualMachineStopResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[18]
+	mi := &file_machine_hypervisor_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1169,7 +1252,7 @@ func (x *VirtualMachineStopResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineStopResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineStopResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{18}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{19}
 }
 
 type VirtualMachineRebootRequest struct {
@@ -1186,7 +1269,7 @@ type VirtualMachineRebootRequest struct {
 
 func (x *VirtualMachineRebootRequest) Reset() {
 	*x = VirtualMachineRebootRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[19]
+	mi := &file_machine_hypervisor_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1198,7 +1281,7 @@ func (x *VirtualMachineRebootRequest) String() string {
 func (*VirtualMachineRebootRequest) ProtoMessage() {}
 
 func (x *VirtualMachineRebootRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[19]
+	mi := &file_machine_hypervisor_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1211,7 +1294,7 @@ func (x *VirtualMachineRebootRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineRebootRequest.ProtoReflect.Descriptor instead.
 func (*VirtualMachineRebootRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{19}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *VirtualMachineRebootRequest) GetName() string {
@@ -1236,7 +1319,7 @@ type VirtualMachineRebootResponse struct {
 
 func (x *VirtualMachineRebootResponse) Reset() {
 	*x = VirtualMachineRebootResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[20]
+	mi := &file_machine_hypervisor_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1248,7 +1331,7 @@ func (x *VirtualMachineRebootResponse) String() string {
 func (*VirtualMachineRebootResponse) ProtoMessage() {}
 
 func (x *VirtualMachineRebootResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[20]
+	mi := &file_machine_hypervisor_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1261,7 +1344,7 @@ func (x *VirtualMachineRebootResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VirtualMachineRebootResponse.ProtoReflect.Descriptor instead.
 func (*VirtualMachineRebootResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{20}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{21}
 }
 
 type ConsoleRequest struct {
@@ -1277,7 +1360,7 @@ type ConsoleRequest struct {
 
 func (x *ConsoleRequest) Reset() {
 	*x = ConsoleRequest{}
-	mi := &file_machine_hypervisor_proto_msgTypes[21]
+	mi := &file_machine_hypervisor_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1289,7 +1372,7 @@ func (x *ConsoleRequest) String() string {
 func (*ConsoleRequest) ProtoMessage() {}
 
 func (x *ConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[21]
+	mi := &file_machine_hypervisor_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1302,7 +1385,7 @@ func (x *ConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleRequest.ProtoReflect.Descriptor instead.
 func (*ConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{21}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ConsoleRequest) GetRequest() isConsoleRequest_Request {
@@ -1355,7 +1438,7 @@ type ConsoleAttach struct {
 
 func (x *ConsoleAttach) Reset() {
 	*x = ConsoleAttach{}
-	mi := &file_machine_hypervisor_proto_msgTypes[22]
+	mi := &file_machine_hypervisor_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1367,7 +1450,7 @@ func (x *ConsoleAttach) String() string {
 func (*ConsoleAttach) ProtoMessage() {}
 
 func (x *ConsoleAttach) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[22]
+	mi := &file_machine_hypervisor_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1380,7 +1463,7 @@ func (x *ConsoleAttach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleAttach.ProtoReflect.Descriptor instead.
 func (*ConsoleAttach) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{22}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ConsoleAttach) GetName() string {
@@ -1399,7 +1482,7 @@ type ConsoleResponse struct {
 
 func (x *ConsoleResponse) Reset() {
 	*x = ConsoleResponse{}
-	mi := &file_machine_hypervisor_proto_msgTypes[23]
+	mi := &file_machine_hypervisor_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1411,7 +1494,7 @@ func (x *ConsoleResponse) String() string {
 func (*ConsoleResponse) ProtoMessage() {}
 
 func (x *ConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_machine_hypervisor_proto_msgTypes[23]
+	mi := &file_machine_hypervisor_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1424,7 +1507,7 @@ func (x *ConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleResponse.ProtoReflect.Descriptor instead.
 func (*ConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_machine_hypervisor_proto_rawDescGZIP(), []int{23}
+	return file_machine_hypervisor_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ConsoleResponse) GetStdoutData() []byte {
@@ -1438,14 +1521,15 @@ var File_machine_hypervisor_proto protoreflect.FileDescriptor
 
 const file_machine_hypervisor_proto_rawDesc = "" +
 	"\n" +
-	"\x18machine/hypervisor.proto\x12\amachine\x1a\x13common/common.proto\x1a\x1egoogle/protobuf/duration.proto\x1a&resource/definitions/enums/enums.proto\"a\n" +
+	"\x18machine/hypervisor.proto\x12\amachine\x1a\x13common/common.proto\x1a\x1egoogle/protobuf/duration.proto\x1a&resource/definitions/enums/enums.proto\"{\n" +
 	"$VirtualMachineMigrateIncomingRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12%\n" +
-	"\x0esource_address\x18\x02 \x01(\tR\rsourceAddress\"s\n" +
+	"\x0esource_address\x18\x02 \x01(\tR\rsourceAddress\x12\x18\n" +
+	"\aoffline\x18\x03 \x01(\bR\aoffline\"s\n" +
 	"%VirtualMachineMigrateIncomingResponse\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\rR\x04port\x12 \n" +
 	"\vcertificate\x18\x02 \x01(\fR\vcertificate\x12\x14\n" +
-	"\x05token\x18\x03 \x01(\fR\x05token\"\xcf\x04\n" +
+	"\x05token\x18\x03 \x01(\fR\x05token\"\xa2\x05\n" +
 	"\x1cVirtualMachineMigrateRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12/\n" +
 	"\x13destination_address\x18\x02 \x01(\tR\x12destinationAddress\x12)\n" +
@@ -1459,7 +1543,12 @@ const file_machine_hypervisor_proto_rawDesc = "" +
 	"\x12completion_timeout\x18\n" +
 	" \x01(\v2\x19.google.protobuf.DurationR\x11completionTimeout\x124\n" +
 	"\x16destination_domain_xml\x18\v \x01(\tR\x14destinationDomainXml\x12&\n" +
-	"\x0fcopy_disk_paths\x18\f \x03(\tR\rcopyDiskPaths\"7\n" +
+	"\x0fcopy_disk_paths\x18\f \x03(\tR\rcopyDiskPaths\x12\x18\n" +
+	"\aoffline\x18\r \x01(\bR\aoffline\x127\n" +
+	"\x06copies\x18\x0e \x03(\v2\x1f.machine.VirtualMachineDiskCopyR\x06copies\"\x90\x01\n" +
+	"\x16VirtualMachineDiskCopy\x125\n" +
+	"\x06source\x18\x01 \x01(\v2\x1d.machine.VirtualMachineVolumeR\x06source\x12?\n" +
+	"\vdestination\x18\x02 \x01(\v2\x1d.machine.VirtualMachineVolumeR\vdestination\"7\n" +
 	"!VirtualMachineMigrateAbortRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"$\n" +
 	"\"VirtualMachineMigrateAbortResponse\">\n" +
@@ -1551,73 +1640,77 @@ func file_machine_hypervisor_proto_rawDescGZIP() []byte {
 	return file_machine_hypervisor_proto_rawDescData
 }
 
-var file_machine_hypervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_machine_hypervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_machine_hypervisor_proto_goTypes = []any{
 	(*VirtualMachineMigrateIncomingRequest)(nil),             // 0: machine.VirtualMachineMigrateIncomingRequest
 	(*VirtualMachineMigrateIncomingResponse)(nil),            // 1: machine.VirtualMachineMigrateIncomingResponse
 	(*VirtualMachineMigrateRequest)(nil),                     // 2: machine.VirtualMachineMigrateRequest
-	(*VirtualMachineMigrateAbortRequest)(nil),                // 3: machine.VirtualMachineMigrateAbortRequest
-	(*VirtualMachineMigrateAbortResponse)(nil),               // 4: machine.VirtualMachineMigrateAbortResponse
-	(*VirtualMachineVolume)(nil),                             // 5: machine.VirtualMachineVolume
-	(*VirtualMachineMigrateEndRequest)(nil),                  // 6: machine.VirtualMachineMigrateEndRequest
-	(*VirtualMachineRetiredVolume)(nil),                      // 7: machine.VirtualMachineRetiredVolume
-	(*VirtualMachineMigrateEndResponse)(nil),                 // 8: machine.VirtualMachineMigrateEndResponse
-	(*VirtualMachineMigrateDataProgress)(nil),                // 9: machine.VirtualMachineMigrateDataProgress
-	(*VirtualMachineMigrateResponse)(nil),                    // 10: machine.VirtualMachineMigrateResponse
-	(*VirtualMachineScreenshotRequest)(nil),                  // 11: machine.VirtualMachineScreenshotRequest
-	(*VNCRequest)(nil),                                       // 12: machine.VNCRequest
-	(*VNCAttach)(nil),                                        // 13: machine.VNCAttach
-	(*VNCResponse)(nil),                                      // 14: machine.VNCResponse
-	(*VirtualMachineStartRequest)(nil),                       // 15: machine.VirtualMachineStartRequest
-	(*VirtualMachineStartResponse)(nil),                      // 16: machine.VirtualMachineStartResponse
-	(*VirtualMachineStopRequest)(nil),                        // 17: machine.VirtualMachineStopRequest
-	(*VirtualMachineStopResponse)(nil),                       // 18: machine.VirtualMachineStopResponse
-	(*VirtualMachineRebootRequest)(nil),                      // 19: machine.VirtualMachineRebootRequest
-	(*VirtualMachineRebootResponse)(nil),                     // 20: machine.VirtualMachineRebootResponse
-	(*ConsoleRequest)(nil),                                   // 21: machine.ConsoleRequest
-	(*ConsoleAttach)(nil),                                    // 22: machine.ConsoleAttach
-	(*ConsoleResponse)(nil),                                  // 23: machine.ConsoleResponse
-	(*durationpb.Duration)(nil),                              // 24: google.protobuf.Duration
-	(enums.HypervisorhelpersVirtualMachineMigrationPhase)(0), // 25: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
-	(*common.Data)(nil),                                      // 26: common.Data
+	(*VirtualMachineDiskCopy)(nil),                           // 3: machine.VirtualMachineDiskCopy
+	(*VirtualMachineMigrateAbortRequest)(nil),                // 4: machine.VirtualMachineMigrateAbortRequest
+	(*VirtualMachineMigrateAbortResponse)(nil),               // 5: machine.VirtualMachineMigrateAbortResponse
+	(*VirtualMachineVolume)(nil),                             // 6: machine.VirtualMachineVolume
+	(*VirtualMachineMigrateEndRequest)(nil),                  // 7: machine.VirtualMachineMigrateEndRequest
+	(*VirtualMachineRetiredVolume)(nil),                      // 8: machine.VirtualMachineRetiredVolume
+	(*VirtualMachineMigrateEndResponse)(nil),                 // 9: machine.VirtualMachineMigrateEndResponse
+	(*VirtualMachineMigrateDataProgress)(nil),                // 10: machine.VirtualMachineMigrateDataProgress
+	(*VirtualMachineMigrateResponse)(nil),                    // 11: machine.VirtualMachineMigrateResponse
+	(*VirtualMachineScreenshotRequest)(nil),                  // 12: machine.VirtualMachineScreenshotRequest
+	(*VNCRequest)(nil),                                       // 13: machine.VNCRequest
+	(*VNCAttach)(nil),                                        // 14: machine.VNCAttach
+	(*VNCResponse)(nil),                                      // 15: machine.VNCResponse
+	(*VirtualMachineStartRequest)(nil),                       // 16: machine.VirtualMachineStartRequest
+	(*VirtualMachineStartResponse)(nil),                      // 17: machine.VirtualMachineStartResponse
+	(*VirtualMachineStopRequest)(nil),                        // 18: machine.VirtualMachineStopRequest
+	(*VirtualMachineStopResponse)(nil),                       // 19: machine.VirtualMachineStopResponse
+	(*VirtualMachineRebootRequest)(nil),                      // 20: machine.VirtualMachineRebootRequest
+	(*VirtualMachineRebootResponse)(nil),                     // 21: machine.VirtualMachineRebootResponse
+	(*ConsoleRequest)(nil),                                   // 22: machine.ConsoleRequest
+	(*ConsoleAttach)(nil),                                    // 23: machine.ConsoleAttach
+	(*ConsoleResponse)(nil),                                  // 24: machine.ConsoleResponse
+	(*durationpb.Duration)(nil),                              // 25: google.protobuf.Duration
+	(enums.HypervisorhelpersVirtualMachineMigrationPhase)(0), // 26: talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
+	(*common.Data)(nil),                                      // 27: common.Data
 }
 var file_machine_hypervisor_proto_depIdxs = []int32{
-	24, // 0: machine.VirtualMachineMigrateRequest.progress_timeout:type_name -> google.protobuf.Duration
-	24, // 1: machine.VirtualMachineMigrateRequest.completion_timeout:type_name -> google.protobuf.Duration
-	5,  // 2: machine.VirtualMachineMigrateEndRequest.retired_volumes:type_name -> machine.VirtualMachineVolume
-	7,  // 3: machine.VirtualMachineMigrateEndResponse.retired:type_name -> machine.VirtualMachineRetiredVolume
-	25, // 4: machine.VirtualMachineMigrateResponse.phase:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
-	9,  // 5: machine.VirtualMachineMigrateResponse.memory:type_name -> machine.VirtualMachineMigrateDataProgress
-	9,  // 6: machine.VirtualMachineMigrateResponse.disks:type_name -> machine.VirtualMachineMigrateDataProgress
-	24, // 7: machine.VirtualMachineMigrateResponse.downtime:type_name -> google.protobuf.Duration
-	24, // 8: machine.VirtualMachineMigrateResponse.elapsed:type_name -> google.protobuf.Duration
-	13, // 9: machine.VNCRequest.attach:type_name -> machine.VNCAttach
-	22, // 10: machine.ConsoleRequest.attach:type_name -> machine.ConsoleAttach
-	21, // 11: machine.HypervisorService.ConsoleStream:input_type -> machine.ConsoleRequest
-	12, // 12: machine.HypervisorService.VNCStream:input_type -> machine.VNCRequest
-	15, // 13: machine.HypervisorService.Start:input_type -> machine.VirtualMachineStartRequest
-	17, // 14: machine.HypervisorService.Stop:input_type -> machine.VirtualMachineStopRequest
-	19, // 15: machine.HypervisorService.Reboot:input_type -> machine.VirtualMachineRebootRequest
-	11, // 16: machine.HypervisorService.Screenshot:input_type -> machine.VirtualMachineScreenshotRequest
-	0,  // 17: machine.HypervisorService.MigrateIncoming:input_type -> machine.VirtualMachineMigrateIncomingRequest
-	2,  // 18: machine.HypervisorService.Migrate:input_type -> machine.VirtualMachineMigrateRequest
-	3,  // 19: machine.HypervisorService.MigrateAbort:input_type -> machine.VirtualMachineMigrateAbortRequest
-	6,  // 20: machine.HypervisorService.MigrateEnd:input_type -> machine.VirtualMachineMigrateEndRequest
-	23, // 21: machine.HypervisorService.ConsoleStream:output_type -> machine.ConsoleResponse
-	14, // 22: machine.HypervisorService.VNCStream:output_type -> machine.VNCResponse
-	16, // 23: machine.HypervisorService.Start:output_type -> machine.VirtualMachineStartResponse
-	18, // 24: machine.HypervisorService.Stop:output_type -> machine.VirtualMachineStopResponse
-	20, // 25: machine.HypervisorService.Reboot:output_type -> machine.VirtualMachineRebootResponse
-	26, // 26: machine.HypervisorService.Screenshot:output_type -> common.Data
-	1,  // 27: machine.HypervisorService.MigrateIncoming:output_type -> machine.VirtualMachineMigrateIncomingResponse
-	10, // 28: machine.HypervisorService.Migrate:output_type -> machine.VirtualMachineMigrateResponse
-	4,  // 29: machine.HypervisorService.MigrateAbort:output_type -> machine.VirtualMachineMigrateAbortResponse
-	8,  // 30: machine.HypervisorService.MigrateEnd:output_type -> machine.VirtualMachineMigrateEndResponse
-	21, // [21:31] is the sub-list for method output_type
-	11, // [11:21] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	25, // 0: machine.VirtualMachineMigrateRequest.progress_timeout:type_name -> google.protobuf.Duration
+	25, // 1: machine.VirtualMachineMigrateRequest.completion_timeout:type_name -> google.protobuf.Duration
+	3,  // 2: machine.VirtualMachineMigrateRequest.copies:type_name -> machine.VirtualMachineDiskCopy
+	6,  // 3: machine.VirtualMachineDiskCopy.source:type_name -> machine.VirtualMachineVolume
+	6,  // 4: machine.VirtualMachineDiskCopy.destination:type_name -> machine.VirtualMachineVolume
+	6,  // 5: machine.VirtualMachineMigrateEndRequest.retired_volumes:type_name -> machine.VirtualMachineVolume
+	8,  // 6: machine.VirtualMachineMigrateEndResponse.retired:type_name -> machine.VirtualMachineRetiredVolume
+	26, // 7: machine.VirtualMachineMigrateResponse.phase:type_name -> talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase
+	10, // 8: machine.VirtualMachineMigrateResponse.memory:type_name -> machine.VirtualMachineMigrateDataProgress
+	10, // 9: machine.VirtualMachineMigrateResponse.disks:type_name -> machine.VirtualMachineMigrateDataProgress
+	25, // 10: machine.VirtualMachineMigrateResponse.downtime:type_name -> google.protobuf.Duration
+	25, // 11: machine.VirtualMachineMigrateResponse.elapsed:type_name -> google.protobuf.Duration
+	14, // 12: machine.VNCRequest.attach:type_name -> machine.VNCAttach
+	23, // 13: machine.ConsoleRequest.attach:type_name -> machine.ConsoleAttach
+	22, // 14: machine.HypervisorService.ConsoleStream:input_type -> machine.ConsoleRequest
+	13, // 15: machine.HypervisorService.VNCStream:input_type -> machine.VNCRequest
+	16, // 16: machine.HypervisorService.Start:input_type -> machine.VirtualMachineStartRequest
+	18, // 17: machine.HypervisorService.Stop:input_type -> machine.VirtualMachineStopRequest
+	20, // 18: machine.HypervisorService.Reboot:input_type -> machine.VirtualMachineRebootRequest
+	12, // 19: machine.HypervisorService.Screenshot:input_type -> machine.VirtualMachineScreenshotRequest
+	0,  // 20: machine.HypervisorService.MigrateIncoming:input_type -> machine.VirtualMachineMigrateIncomingRequest
+	2,  // 21: machine.HypervisorService.Migrate:input_type -> machine.VirtualMachineMigrateRequest
+	4,  // 22: machine.HypervisorService.MigrateAbort:input_type -> machine.VirtualMachineMigrateAbortRequest
+	7,  // 23: machine.HypervisorService.MigrateEnd:input_type -> machine.VirtualMachineMigrateEndRequest
+	24, // 24: machine.HypervisorService.ConsoleStream:output_type -> machine.ConsoleResponse
+	15, // 25: machine.HypervisorService.VNCStream:output_type -> machine.VNCResponse
+	17, // 26: machine.HypervisorService.Start:output_type -> machine.VirtualMachineStartResponse
+	19, // 27: machine.HypervisorService.Stop:output_type -> machine.VirtualMachineStopResponse
+	21, // 28: machine.HypervisorService.Reboot:output_type -> machine.VirtualMachineRebootResponse
+	27, // 29: machine.HypervisorService.Screenshot:output_type -> common.Data
+	1,  // 30: machine.HypervisorService.MigrateIncoming:output_type -> machine.VirtualMachineMigrateIncomingResponse
+	11, // 31: machine.HypervisorService.Migrate:output_type -> machine.VirtualMachineMigrateResponse
+	5,  // 32: machine.HypervisorService.MigrateAbort:output_type -> machine.VirtualMachineMigrateAbortResponse
+	9,  // 33: machine.HypervisorService.MigrateEnd:output_type -> machine.VirtualMachineMigrateEndResponse
+	24, // [24:34] is the sub-list for method output_type
+	14, // [14:24] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_machine_hypervisor_proto_init() }
@@ -1625,11 +1718,11 @@ func file_machine_hypervisor_proto_init() {
 	if File_machine_hypervisor_proto != nil {
 		return
 	}
-	file_machine_hypervisor_proto_msgTypes[12].OneofWrappers = []any{
+	file_machine_hypervisor_proto_msgTypes[13].OneofWrappers = []any{
 		(*VNCRequest_Attach)(nil),
 		(*VNCRequest_Data)(nil),
 	}
-	file_machine_hypervisor_proto_msgTypes[21].OneofWrappers = []any{
+	file_machine_hypervisor_proto_msgTypes[22].OneofWrappers = []any{
 		(*ConsoleRequest_Attach)(nil),
 		(*ConsoleRequest_StdinData)(nil),
 	}
@@ -1639,7 +1732,7 @@ func file_machine_hypervisor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_machine_hypervisor_proto_rawDesc), len(file_machine_hypervisor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

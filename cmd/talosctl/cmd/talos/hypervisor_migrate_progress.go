@@ -27,6 +27,7 @@ const plainProgressInterval = 2 * time.Second
 type migrationProgress struct {
 	rep     *reporter.Reporter
 	flags   hypervisorMigrateFlags
+	offline bool
 	started bool
 	last    time.Time
 }
@@ -39,7 +40,7 @@ func (p *migrationProgress) report(resp *machine.VirtualMachineMigrateResponse, 
 	if !p.started {
 		p.started = true
 
-		p.rep.Report(reporter.Update{Message: startedLine(p.flags), Status: reporter.StatusSucceeded})
+		p.rep.Report(reporter.Update{Message: startedLine(p.flags, p.offline), Status: reporter.StatusSucceeded})
 	}
 
 	// a terminal replaces its progress line, a log gets one every few seconds
@@ -56,10 +57,12 @@ func (p *migrationProgress) report(resp *machine.VirtualMachineMigrateResponse, 
 	}
 }
 
-func startedLine(flags hypervisorMigrateFlags) string {
+func startedLine(flags hypervisorMigrateFlags, offline bool) string {
 	downtime, bandwidth := "default downtime limit", "unlimited"
 
-	if flags.maxDowntime != 0 {
+	if offline {
+		downtime = "offline, guest paused"
+	} else if flags.maxDowntime != 0 {
 		downtime = "downtime limit " + flags.maxDowntime.String()
 	}
 
@@ -124,7 +127,7 @@ func switchoverLine(downtime time.Duration) string {
 	return "switchover: guest paused " + downtime.Round(time.Millisecond).String()
 }
 
-func (m *vmMigration) migrateWithProgress() error {
+func (m *vmMigration) migrateWithProgress(offline bool) error {
 	stream, err := m.c.HypervisorService().Migrate(m.srcCtx, &machine.VirtualMachineMigrateRequest{
 		Name:                   m.name,
 		DestinationAddress:     m.destinationAddr.String(),
@@ -138,12 +141,14 @@ func (m *vmMigration) migrateWithProgress() error {
 		CompletionTimeout:      durationpb.New(m.flags.completionTimeout),
 		DestinationDomainXml:   m.destinationXML,
 		CopyDiskPaths:          copyPaths(m.copies),
+		Offline:                offline,
+		Copies:                 diskCopies(m.copies),
 	})
 	if err != nil {
 		return err
 	}
 
-	progress := &migrationProgress{rep: m.rep, flags: m.flags}
+	progress := &migrationProgress{rep: m.rep, flags: m.flags, offline: offline}
 
 	for {
 		resp, err := stream.Recv()
@@ -170,7 +175,21 @@ func copyPaths(copies []diskCopy) []string {
 	return paths
 }
 
-func (m *vmMigration) reportCompletion() error {
+func diskCopies(copies []diskCopy) []*machine.VirtualMachineDiskCopy {
+	result := make([]*machine.VirtualMachineDiskCopy, 0, len(copies))
+
+	for _, c := range copies {
+		result = append(result, &machine.VirtualMachineDiskCopy{
+			Source:      &machine.VirtualMachineVolume{Pool: c.pool, Name: c.volume},
+			Destination: &machine.VirtualMachineVolume{Pool: c.destinationPool, Name: c.destinationVolume},
+		})
+	}
+
+	return result
+}
+
+// reportCompletion reports how the destination says the migration ended. No guest was paused for a while by an offline one.
+func (m *vmMigration) reportCompletion(offline bool) error {
 	ctx, cancel := context.WithTimeout(m.dstCtx, claimTimeout)
 	defer cancel()
 
@@ -191,7 +210,7 @@ func (m *vmMigration) reportCompletion() error {
 		m.warnf("the destination did not report the end of the migration: %v", err)
 	case outcome.Phase != hypervisorhelpers.VirtualMachineMigrationPhaseCompleted:
 		return fmt.Errorf("the source completed the migration, and the destination reports it %s: %s", outcome.Phase, outcome.Error)
-	case outcome.Downtime > 0:
+	case outcome.Downtime > 0 && !offline:
 		m.reportf("%s", switchoverLine(outcome.Downtime))
 	}
 
@@ -214,7 +233,8 @@ func completionLine(outcome *hypervisor.VirtualMachineMigrationStatusSpec, last 
 		elapsed, memory = outcome.Elapsed, outcome.Memory.Data.Processed
 	}
 
-	disks := last.GetDisks().GetProcessed()
+	// a completed copy copied all of the disks, which the last progress, read up to a second before the end, may not show
+	disks := max(last.GetDisks().GetProcessed(), last.GetDisks().GetTotal())
 	if disks == 0 {
 		return completedLine(elapsed, memory)
 	}

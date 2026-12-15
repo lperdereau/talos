@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -140,6 +141,43 @@ type migrationClient struct {
 	// abort answers AbortMigration, aborts counts its calls.
 	abort  func() error
 	aborts int
+
+	// created and createdXML are what CreatePaused was given, createErr what it answers. removed are the domains Remove was
+	// given, removeErr what it answers. A domain created is listed until it is removed.
+	created              []domain.Domain
+	createdXML           string
+	createErr, removeErr error
+	removed              []domain.Domain
+}
+
+func (c *migrationClient) CreatePaused(d domain.Domain, definition string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.createErr != nil {
+		return c.createErr
+	}
+
+	c.created = append(c.created, d)
+	c.createdXML = definition
+	c.domains = append(c.domains, d)
+
+	return nil
+}
+
+func (c *migrationClient) Remove(d domain.Domain) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.removed = append(c.removed, d)
+
+	if c.removeErr != nil {
+		return c.removeErr
+	}
+
+	c.domains = slices.DeleteFunc(c.domains, func(other domain.Domain) bool { return other.Name == d.Name })
+
+	return nil
 }
 
 func (c *migrationClient) Migrate(d domain.Domain, options domain.MigrateOptions) error {
@@ -343,7 +381,13 @@ type incomingTunnel struct {
 func openIncoming(t *testing.T, c machine.HypervisorServiceClient, source string) incomingTunnel {
 	t.Helper()
 
-	response, err := c.MigrateIncoming(t.Context(), &machine.VirtualMachineMigrateIncomingRequest{Name: "vm1", SourceAddress: source})
+	return openIncomingFor(t, c, source, false)
+}
+
+func openIncomingFor(t *testing.T, c machine.HypervisorServiceClient, source string, offline bool) incomingTunnel {
+	t.Helper()
+
+	response, err := c.MigrateIncoming(t.Context(), &machine.VirtualMachineMigrateIncomingRequest{Name: "vm1", SourceAddress: source, Offline: offline})
 	require.NoError(t, err)
 	require.NotZero(t, response.GetPort())
 

@@ -72,20 +72,23 @@ func (s *Service) endIncomingStatus(name string, phase hypervisorhelpers.Virtual
 }
 
 // finishIncoming ends the status of a migration which came in, once its streams ended: completed
-// with the statistics of the migration when the domain runs on this host, failed otherwise.
+// with the statistics of the migration when the domain runs on this host, or is paused here for an
+// offline migration, failed otherwise.
 func (s *Service) finishIncoming(name string) {
 	ctx, cancel := context.WithTimeout(context.Background(), finishIncomingTimeout)
 	defer cancel()
 
-	stats, err := s.readIncomingJobStats(ctx, name)
-	if err != nil {
-		s.endIncomingStatus(name, hypervisorhelpers.VirtualMachineMigrationPhaseFailed, err.Error())
-
+	status := s.migrationStatus(name)
+	if status == nil {
 		return
 	}
 
-	status := s.migrationStatus(name)
-	if status == nil {
+	current, _ := status.snapshot()
+
+	stats, err := s.readIncomingJobStats(ctx, name, current.Offline)
+	if err != nil {
+		s.endIncomingStatus(name, hypervisorhelpers.VirtualMachineMigrationPhaseFailed, err.Error())
+
 		return
 	}
 
@@ -112,8 +115,8 @@ func (s *Service) finishIncoming(name string) {
 }
 
 // readIncomingJobStats returns the statistics of the migration which completed on this host, and an
-// error when the domain is not running here.
-func (s *Service) readIncomingJobStats(ctx context.Context, name string) (domain.JobStats, error) {
+// error when the domain is not running here, or not paused here for an offline migration.
+func (s *Service) readIncomingJobStats(ctx context.Context, name string, offline bool) (domain.JobStats, error) {
 	if s.domains == nil {
 		return domain.JobStats{}, errors.New("the migration streams ended, and this host has no domain connector to tell where the virtual machine is")
 	}
@@ -130,13 +133,18 @@ func (s *Service) readIncomingJobStats(ctx context.Context, name string) (domain
 
 	defer client.Close()
 
-	running, err := domainRunning(client, identity)
+	arrived, word := libvirt.DomainRunning, "running"
+	if offline {
+		arrived, word = libvirt.DomainPaused, "paused"
+	}
+
+	inState, err := domainInState(client, identity, arrived)
 	if err != nil {
 		return domain.JobStats{}, fmt.Errorf("error reading the domain after the migration streams ended: %w", err)
 	}
 
-	if !running {
-		return domain.JobStats{}, errors.New("the migration streams ended, and the domain is not running on this host")
+	if !inState {
+		return domain.JobStats{}, fmt.Errorf("the migration streams ended, and the domain is not %s on this host", word)
 	}
 
 	stats, err := client.CompletedJobStats(identity)
@@ -147,7 +155,7 @@ func (s *Service) readIncomingJobStats(ctx context.Context, name string) (domain
 	return stats, nil
 }
 
-func domainRunning(client domain.Client, identity domain.Domain) (bool, error) {
+func domainInState(client domain.Client, identity domain.Domain, want libvirt.DomainState) (bool, error) {
 	domains, err := client.Domains()
 	if err != nil {
 		return false, err
@@ -162,5 +170,5 @@ func domainRunning(client domain.Client, identity domain.Domain) (bool, error) {
 		return false, err
 	}
 
-	return libvirt.DomainState(info.State) == libvirt.DomainRunning, nil
+	return libvirt.DomainState(info.State) == want, nil
 }

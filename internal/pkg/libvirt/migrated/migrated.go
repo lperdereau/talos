@@ -9,6 +9,7 @@
 package migrated
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/netip"
@@ -20,10 +21,19 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 )
 
-// Marker says a virtual machine was migrated to a peer, at a time.
+// Marker says a virtual machine was migrated to a peer, at a time, with the volumes which were copied.
 type Marker struct {
-	Peer netip.Addr
-	At   time.Time
+	Peer   netip.Addr
+	At     time.Time
+	Copies []Copy
+}
+
+// Copy names a volume which was copied to another one on the peer.
+type Copy struct {
+	SourcePool        string `json:"sourcePool"`
+	SourceVolume      string `json:"sourceVolume"`
+	DestinationPool   string `json:"destinationPool"`
+	DestinationVolume string `json:"destinationVolume"`
 }
 
 // Write records the marker of a virtual machine durably, replacing the one there is.
@@ -39,6 +49,16 @@ func Write(dir, name string, marker Marker) error {
 	temporary := filepath.Join(dir, "."+name+".tmp")
 
 	content := marker.Peer.String() + "\n" + marker.At.UTC().Format(time.RFC3339) + "\n"
+
+	if len(marker.Copies) > 0 {
+		copies, err := json.Marshal(marker.Copies)
+		if err != nil {
+			return fmt.Errorf("error encoding the copies in the marker of virtual machine %q: %w", name, err)
+		}
+
+		content += string(copies) + "\n"
+	}
+
 	if err := writeSynced(temporary, []byte(content)); err != nil {
 		return fmt.Errorf("error writing the marker of virtual machine %q: %w", name, err)
 	}
@@ -89,8 +109,8 @@ func Read(dir, name string) (Marker, bool, error) {
 	}
 
 	lines := strings.Split(strings.TrimSpace(string(content)), "\n")
-	if len(lines) != 2 {
-		return Marker{}, false, fmt.Errorf("the marker of virtual machine %q has %d lines, expected 2", name, len(lines))
+	if len(lines) != 2 && len(lines) != 3 {
+		return Marker{}, false, fmt.Errorf("the marker of virtual machine %q has %d lines, expected 2 or 3", name, len(lines))
 	}
 
 	peer, err := netip.ParseAddr(lines[0])
@@ -103,7 +123,15 @@ func Read(dir, name string) (Marker, bool, error) {
 		return Marker{}, false, fmt.Errorf("error parsing the time in the marker of virtual machine %q: %w", name, err)
 	}
 
-	return Marker{Peer: peer, At: at}, true, nil
+	marker := Marker{Peer: peer, At: at}
+
+	if len(lines) == 3 {
+		if err = json.Unmarshal([]byte(lines[2]), &marker.Copies); err != nil {
+			return Marker{}, false, fmt.Errorf("error parsing the copies in the marker of virtual machine %q: %w", name, err)
+		}
+	}
+
+	return marker, true, nil
 }
 
 // Remove removes the marker of a virtual machine durably. A virtual machine with none is not an error.

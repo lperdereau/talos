@@ -23,6 +23,7 @@ import (
 	"github.com/cosi-project/runtime/pkg/resource"
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
+	libvirt "github.com/digitalocean/go-libvirt"
 	"github.com/google/uuid"
 	"github.com/opencontainers/go-digest"
 	"github.com/stretchr/testify/assert"
@@ -76,6 +77,8 @@ type domainClient struct {
 	checkStart      func() error
 	adoptable       map[string]bool
 	adoptions       map[string]int
+	// paused lists the domains whose guest does not run
+	paused map[string]bool
 
 	// shutdowns and reboots count what was asked of each guest. Neither call changes the domain:
 	// the request is delivered rather than obeyed, and a guest which obeys is modeled by the test
@@ -134,7 +137,12 @@ func (c *domainClient) Info(domain libvirtdomain.Domain) (libvirtdomain.Info, er
 		return libvirtdomain.Info{}, fmt.Errorf("domain %q disappeared", domain.Name)
 	}
 
-	return libvirtdomain.Info{State: 1, MaxMemoryKiB: 1048576, MemoryKiB: 524288, VCPUs: 2}, nil
+	state := uint32(libvirt.DomainRunning)
+	if c.paused[domain.Name] {
+		state = uint32(libvirt.DomainPaused)
+	}
+
+	return libvirtdomain.Info{State: state, MaxMemoryKiB: 1048576, MemoryKiB: 524288, VCPUs: 2}, nil
 }
 
 func (c *domainClient) GuestInterfaces(domain libvirtdomain.Domain) ([]libvirtdomain.GuestInterface, error) {
@@ -287,6 +295,10 @@ func (c *domainClient) Adoptable(domain libvirtdomain.Domain, _ string) (bool, e
 	existing, present := c.domains[domain.Name]
 
 	return present && existing.UUID == domain.UUID && c.adoptable[domain.Name], nil
+}
+
+func (c *domainClient) CreatePaused(libvirtdomain.Domain, string) error {
+	panic("the controller does not create paused domains")
 }
 
 func (c *domainClient) Migrate(libvirtdomain.Domain, libvirtdomain.MigrateOptions) error {

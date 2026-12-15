@@ -139,6 +139,10 @@ func (c *boundedDomainClient) Adoptable(libvirtdomain.Domain, string) (bool, err
 	panic("bounded client used for adoption")
 }
 
+func (c *boundedDomainClient) CreatePaused(libvirtdomain.Domain, string) error {
+	panic("bounded client used for creation")
+}
+
 func (c *boundedDomainClient) Migrate(libvirtdomain.Domain, libvirtdomain.MigrateOptions) error {
 	panic("bounded client used for migration")
 }

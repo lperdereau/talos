@@ -7,16 +7,19 @@ package hypervisord
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/netip"
 	"sync"
 	"time"
 
+	"github.com/cosi-project/runtime/pkg/safe"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/siderolabs/talos/internal/pkg/libvirt/domain"
+	"github.com/siderolabs/talos/internal/pkg/libvirt/migrated"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
@@ -26,6 +29,10 @@ import (
 type sourceMigration struct {
 	name   string
 	status *migrationStatus
+	// offline says the guest never runs: its domain is created paused on this host
+	offline bool
+	// copies are the volumes copied to the destination
+	copies []migrated.Copy
 
 	// done closes once the status is final; err is read after that
 	done chan struct{}
@@ -52,7 +59,7 @@ func (s *Service) Migrate(in *machine.VirtualMachineMigrateRequest, stream grpc.
 
 func (s *Service) startMigration(caller context.Context, in *machine.VirtualMachineMigrateRequest, destination netip.Addr, dir string) (*sourceMigration, error) {
 	name := in.GetName()
-	migration := &sourceMigration{name: name, done: make(chan struct{})}
+	migration := &sourceMigration{name: name, offline: in.GetOffline(), copies: migratedCopies(in.GetCopies()), done: make(chan struct{})}
 
 	s.migratingMu.Lock()
 
@@ -75,6 +82,8 @@ func (s *Service) startMigration(caller context.Context, in *machine.VirtualMach
 		Started:               s.clock.Now(),
 		MaxDowntime:           time.Duration(in.GetMaxDowntimeMs()) * time.Millisecond,
 		BandwidthMiBPerSecond: in.GetBandwidthMibPerSecond(),
+		Copies:                statusCopies(migration.copies),
+		Offline:               migration.offline,
 	})
 	if err != nil {
 		s.removeMigration(name)
@@ -115,10 +124,14 @@ func (m *sourceMigration) follow(ctx context.Context, send func(*machine.Virtual
 		case <-ctx.Done():
 			return status.FromContextError(ctx.Err()).Err()
 		case <-m.done:
-			if final, _ := m.status.snapshot(); final != spec {
+			select {
+			case <-changed:
+				final, _ := m.status.snapshot()
+
 				if err := send(migrateResponse(final)); err != nil {
 					return err
 				}
+			default:
 			}
 
 			return m.err
@@ -223,11 +236,7 @@ func (s *Service) migrate(caller context.Context, m *sourceMigration, in *machin
 	// so both run in a context the caller going away does not end
 	work := context.Background()
 
-	if err = s.assertRunningAndReady(work, name); err != nil {
-		return err
-	}
-
-	identity, err := domainIdentity(work, s.power, name)
+	identity, err := s.migratable(work, name, m.offline)
 	if err != nil {
 		return err
 	}
@@ -242,6 +251,65 @@ func (s *Service) migrate(caller context.Context, m *sourceMigration, in *machin
 	}
 
 	return s.migrateDomain(caller, m, in, destination, dir, identity, previous)
+}
+
+// migratable refuses a virtual machine which is not ready to be migrated as asked, and returns its domain.
+//
+// A virtual machine to migrate offline is stopped, and has no domain on this host: the one which is migrated is created here.
+func (s *Service) migratable(ctx context.Context, name string, offline bool) (domain.Domain, error) {
+	if !offline {
+		if err := s.assertRunningAndReady(ctx, name); err != nil {
+			return domain.Domain{}, err
+		}
+
+		return domainIdentity(ctx, s.power, name)
+	}
+
+	if err := s.assertReady(ctx, name, hypervisorhelpers.PowerStateStopped); err != nil {
+		return domain.Domain{}, err
+	}
+
+	identity, err := domainIdentity(ctx, s.power, name)
+	if err != nil {
+		return domain.Domain{}, err
+	}
+
+	here, err := s.domainHere(ctx, identity)
+	if err != nil {
+		return domain.Domain{}, status.Errorf(codes.Unavailable, "cannot tell whether virtual machine %q has a domain on this host: %v", name, err)
+	}
+
+	if here {
+		return domain.Domain{}, status.Errorf(codes.FailedPrecondition, "virtual machine %q has a domain on this host: it is not stopped", name)
+	}
+
+	return identity, nil
+}
+
+// createPausedDomain creates the domain of a virtual machine which is stopped, from the definition rendered under the migrated override.
+func (s *Service) createPausedDomain(ctx context.Context, client domain.Client, identity domain.Domain) error {
+	definition, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](ctx, s.power, identity.Name)
+	if err != nil {
+		return fmt.Errorf("error reading the definition of virtual machine %q: %w", identity.Name, err)
+	}
+
+	if definition.TypedSpec().DomainXML == "" {
+		return fmt.Errorf("virtual machine %q has no rendered definition", identity.Name)
+	}
+
+	return client.CreatePaused(identity, definition.TypedSpec().DomainXML)
+}
+
+// removePausedDomain destroys the domain this host created for an offline migration: its guest never ran.
+func (s *Service) removePausedDomain(ctx context.Context, identity domain.Domain) error {
+	client, err := s.domains(ctx)
+	if err != nil {
+		return err
+	}
+
+	defer client.Close()
+
+	return client.Remove(identity)
 }
 
 func (s *Service) migrateDomain(
@@ -279,6 +347,12 @@ func (s *Service) migrateDomain(
 
 	defer tunnel.Close()
 
+	if m.offline {
+		if err = s.createPausedDomain(work, client, identity); err != nil {
+			return errors.Join(status.Errorf(codes.Aborted, "create the paused domain: %v", err), s.restoreOverride(work, identity.Name, previous))
+		}
+	}
+
 	if err = m.status.update(work, func(spec *hypervisor.VirtualMachineMigrationStatusSpec) {
 		spec.Phase = hypervisorhelpers.VirtualMachineMigrationPhaseMigrating
 	}); err != nil {
@@ -296,7 +370,7 @@ func (s *Service) migrateDomain(
 	}
 
 	// the guest runs on the destination: this host must not start it again, even after a reboot
-	if err = s.markMigrated(identity.Name, destination); err != nil {
+	if err = s.markMigrated(identity.Name, destination, m.copies); err != nil {
 		s.logger.Error("failed to record that a virtual machine was migrated away: it may start again here after a reboot",
 			zap.String("virtual_machine", identity.Name), zap.Error(err))
 	}

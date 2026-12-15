@@ -272,12 +272,18 @@ func (s *Service) assertRunningAndReady(ctx context.Context, name string) error 
 		return err
 	}
 
-	generation, err := s.runningIntentGeneration(ctx, name)
+	return s.assertReady(ctx, name, hypervisorhelpers.PowerStateRunning)
+}
+
+// assertReady refuses a virtual machine which is not driven towards the power state, or which has
+// something outstanding against the definition which is.
+func (s *Service) assertReady(ctx context.Context, name string, powerState hypervisorhelpers.PowerState) error {
+	generation, err := s.intentGeneration(ctx, name, powerState)
 	if err != nil {
 		return err
 	}
 
-	domainSpec, err := s.readyDomain(ctx, name, generation)
+	domainSpec, err := s.readyDomain(ctx, name, generation, powerState)
 	if err != nil {
 		return err
 	}
@@ -304,7 +310,7 @@ func (s *Service) assertRunningAndReady(ctx context.Context, name string) error 
 	return nil
 }
 
-func (s *Service) runningIntentGeneration(ctx context.Context, name string) (string, error) {
+func (s *Service) intentGeneration(ctx context.Context, name string, powerState hypervisorhelpers.PowerState) (string, error) {
 	spec, err := safe.StateGetByID[*hypervisor.VirtualMachineSpec](ctx, s.power, name)
 	if state.IsNotFoundError(err) {
 		return "", status.Error(codes.NotFound, "virtual machine is not managed")
@@ -320,7 +326,7 @@ func (s *Service) runningIntentGeneration(ctx context.Context, name string) (str
 	}
 
 	if spec.Metadata().Phase() != resource.PhaseRunning {
-		return "", status.Error(codes.FailedPrecondition, "virtual machine is not driven towards running")
+		return "", status.Errorf(codes.FailedPrecondition, "virtual machine is not driven towards %s", powerState)
 	}
 
 	power := spec.TypedSpec().PowerState
@@ -329,14 +335,14 @@ func (s *Service) runningIntentGeneration(ctx context.Context, name string) (str
 		power = override.TypedSpec().PowerState
 	}
 
-	if power != hypervisorhelpers.PowerStateRunning.String() {
-		return "", status.Error(codes.FailedPrecondition, "virtual machine is not driven towards running")
+	if power != powerState.String() {
+		return "", status.Errorf(codes.FailedPrecondition, "virtual machine is not driven towards %s", powerState)
 	}
 
 	return hypervisor.VirtualMachineEffectiveGeneration(spec, override), nil
 }
 
-func (s *Service) readyDomain(ctx context.Context, name, generation string) (*hypervisor.VirtualMachineDomainSpec, error) {
+func (s *Service) readyDomain(ctx context.Context, name, generation string, powerState hypervisorhelpers.PowerState) (*hypervisor.VirtualMachineDomainSpec, error) {
 	domainSpec, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](ctx, s.power, name)
 	if state.IsNotFoundError(err) {
 		return nil, status.Error(codes.FailedPrecondition, "virtual machine domain has not caught up")
@@ -346,7 +352,7 @@ func (s *Service) readyDomain(ctx context.Context, name, generation string) (*hy
 		return nil, fmt.Errorf("read virtual machine domain spec: %w", err)
 	}
 
-	if domainSpec.Metadata().Phase() != resource.PhaseRunning || domainSpec.TypedSpec().PowerState != hypervisorhelpers.PowerStateRunning.String() ||
+	if domainSpec.Metadata().Phase() != resource.PhaseRunning || domainSpec.TypedSpec().PowerState != powerState.String() ||
 		domainSpec.TypedSpec().ObservedGeneration != generation || domainSpec.TypedSpec().DomainXML == "" {
 		return nil, status.Error(codes.FailedPrecondition, "virtual machine domain has not caught up")
 	}

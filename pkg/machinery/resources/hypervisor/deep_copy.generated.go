@@ -149,6 +149,10 @@ func (o VirtualMachineMigrationStatusSpec) DeepCopy() VirtualMachineMigrationSta
 	var cp VirtualMachineMigrationStatusSpec = o
 	cp.Memory = o.Memory.DeepCopy()
 	cp.Disks = o.Disks.DeepCopy()
+	if o.Copies != nil {
+		cp.Copies = make([]VirtualMachineMigrationCopySpec, len(o.Copies))
+		copy(cp.Copies, o.Copies)
+	}
 	return cp
 }
 

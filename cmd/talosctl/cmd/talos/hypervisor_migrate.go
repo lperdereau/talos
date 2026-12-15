@@ -43,7 +43,7 @@ var hypervisorMigrateCmd = &cobra.Command{
 	Short: "Move a virtual machine to another node",
 	Long: `Moves a virtual machine declared on the node given with --nodes to the node given with --to.
 Both nodes are given by name or by address. The disks of the virtual machine must be on storage both nodes mount,
-unless --target-storage copies them to another storage pool of the destination while the guest runs.
+unless --target-storage copies them to another storage pool of the destination.
 
 The move is checked first: the VirtualMachineConfig document must be on the source and not on the destination,
 the storage must be the same on both nodes, the host links of the virtual machine's interfaces must exist
@@ -54,7 +54,8 @@ With --target-storage, each disk in a pool which is given is copied to the desti
 the destination builds again. The destination must have the pool ready, and must not hold the volume the disk will have there:
 a volume which is there is refused, never overwritten. The previous copies are renamed once the move is over, on the source after
 a move and on the destination after a move which is withdrawn: they are not deleted, and the command tells where they are.
-A copy needs a live move, and --timeout covers it.
+A live move copies them while the guest runs. A virtual machine which is stopped, or is moved with --restart, is moved
+with its guest paused and never running: it is created paused on the source, and migrated with its disks. --timeout covers the copy.
 
 The destination is then prepared: the VirtualMachineConfig document is copied to its configuration, stopped
 and with the UUID of the domain on the source, and its disks and cloud-init seed are made ready without starting anything.
@@ -64,7 +65,8 @@ a firewall must allow one TCP port, chosen at random, from the source node to th
 By default the move is live: the guest keeps running while its memory is copied, at the pace --bwlimit allows,
 and is paused for at most --max-downtime at the end. With --restart, the guest is asked to power itself off
 and is started again on the destination. A virtual machine which is stopped is moved without being started,
-whatever the flags. The document is then removed from the source node's configuration, and the document
+whatever the flags. --bwlimit, --progress-timeout and --completion-timeout also apply to the copy of the disks of such a move.
+The document is then removed from the source node's configuration, and the document
 on the destination takes the power state the source declared.
 
 The source node watches a live move by itself: it aborts it when nothing is transferred for --progress-timeout,
@@ -144,6 +146,8 @@ type migrationPlan struct {
 	guestMoved bool
 	// copies are the disks to copy to another storage pool of the destination
 	copies []diskCopy
+	// offline says the disks are copied with the guest paused, which never runs: the virtual machine is stopped, or restarted
+	offline bool
 }
 
 func migrateVirtualMachine(ctx context.Context, c *client.Client, source, name string) error {
@@ -231,6 +235,8 @@ func (m *vmMigration) run(plan migrationPlan) error {
 	var err error
 
 	switch {
+	case plan.offline:
+		release, err = m.moveOffline(plan.stopped)
 	case plan.stopped:
 		m.reportf("the virtual machine is stopped: it is moved without being started")
 	case m.flags.restart:
@@ -248,7 +254,7 @@ func (m *vmMigration) run(plan migrationPlan) error {
 
 // complete removes the virtual machine from the source and gives the destination the power state the source declared.
 func (m *vmMigration) complete(plan migrationPlan) error {
-	if !plan.stopped && !m.flags.restart && !plan.guestMoved {
+	if (plan.offline || (!plan.stopped && !m.flags.restart)) && !plan.guestMoved {
 		if err := m.waitClaimed(); err != nil {
 			return err
 		}
@@ -256,6 +262,10 @@ func (m *vmMigration) complete(plan migrationPlan) error {
 
 	if err := m.removeFromSource(); err != nil {
 		return err
+	}
+
+	if plan.offline {
+		return m.finishOffline(plan.power, plan.stopped)
 	}
 
 	return m.finish(plan.power, plan.stopped)
@@ -319,7 +329,7 @@ func (m *vmMigration) check() (migrationPlan, error) {
 
 	m.passed("declared on source only")
 
-	stopped, err := m.checkStopped()
+	stopped, err := observedStopped(m.srcCtx, m.c, m.name)
 	if err != nil {
 		return migrationPlan{}, err
 	}
@@ -338,23 +348,9 @@ func (m *vmMigration) check() (migrationPlan, error) {
 	return m.plan(document, stopped, copies)
 }
 
-// checkStopped reports whether the virtual machine is stopped, which a copy of the disks does not support yet.
-func (m *vmMigration) checkStopped() (bool, error) {
-	stopped, err := observedStopped(m.srcCtx, m.c, m.name)
-	if err != nil {
-		return false, err
-	}
-
-	if stopped && !m.mapping.empty() {
-		return false, errCopyNeedsLiveMove
-	}
-
-	return stopped, nil
-}
-
 // checkStorage checks that the disks which stay are on the same storage on both nodes, and that the destination can receive the ones which are copied.
 func (m *vmMigration) checkStorage() ([]diskCopy, error) {
-	shared, err := sameStorage(m.srcCtx, m.dstCtx, m.c, m.name, m.mapping)
+	shared, err := sameStorage(m.srcCtx, m.dstCtx, m.c, m.name, m.destination, m.mapping)
 	if err != nil {
 		return nil, err
 	}
@@ -414,7 +410,14 @@ func (m *vmMigration) plan(document []byte, stopped bool, copies []diskCopy) (mi
 		return migrationPlan{}, err
 	}
 
-	return migrationPlan{document: document, destination: destination, power: declared, stopped: stopped, copies: copies}, nil
+	return migrationPlan{
+		document:    document,
+		destination: destination,
+		power:       declared,
+		stopped:     stopped,
+		copies:      copies,
+		offline:     len(copies) > 0 && (stopped || m.flags.restart),
+	}, nil
 }
 
 func destinationDocument(document []byte, domainUUID string, mapping storageMapping) ([]byte, string, error) {
@@ -489,6 +492,7 @@ func (m *vmMigration) prepare(plan migrationPlan) error {
 	incoming, err := m.c.HypervisorService().MigrateIncoming(m.dstCtx, &machine.VirtualMachineMigrateIncomingRequest{
 		Name:          m.name,
 		SourceAddress: m.sourceAddr.String(),
+		Offline:       plan.offline,
 	})
 	if err != nil {
 		return fmt.Errorf("error preparing destination: %w", err)
@@ -567,6 +571,20 @@ func (m *vmMigration) copyTargets(srcCtx, dstCtx context.Context) ([]diskCopy, e
 		return nil, fmt.Errorf("error reading the disks on the source: %w", err)
 	}
 
+	// the source records the copies when the migration starts: a command which aborts another one is given no mapping
+	status, found, err := m.sourceStatusIn(srcCtx)
+	if err != nil {
+		return nil, err
+	}
+
+	if recorded := startedCopies(status, found, source); recorded != nil {
+		return recorded, nil
+	}
+
+	if m.copies != nil {
+		return m.copies, nil
+	}
+
 	destination, err := vmDisks(dstCtx, m.c, m.name)
 	if err != nil {
 		return nil, fmt.Errorf("error reading the disks on the destination: %w", err)
@@ -590,18 +608,33 @@ func (m *vmMigration) retireCopyTargets(ctx context.Context, targets []diskCopy)
 		return fmt.Errorf("error retiring the incomplete copies on the destination: %w", err)
 	}
 
-	m.reportRetired(response, targets, m.destination, "the incomplete copy of disk %s stays on %s as %s", func(c diskCopy) string { return c.destinationPath })
+	m.reportRetired(response, targets, m.destination, "the incomplete copy of disk %s stays on %s as %s", true)
 
 	return nil
 }
 
-// reportRetired says where the volumes which were renamed are.
-func (m *vmMigration) reportRetired(response *machine.VirtualMachineMigrateEndResponse, copies []diskCopy, node, format string, path func(diskCopy) string) {
+// reportRetired says where the volumes which were renamed are, on the destination or on the source.
+func (m *vmMigration) reportRetired(response *machine.VirtualMachineMigrateEndResponse, copies []diskCopy, node, format string, onDestination bool) {
 	for _, retired := range response.GetRetired() {
 		for _, c := range copies {
-			if retired.GetName() == filepath.Base(path(c)) {
-				m.reportf(format, c.name, node, filepath.Join(filepath.Dir(path(c)), retired.GetRetiredName()))
+			pool, volume, path := c.pool, c.volume, c.path
+
+			if onDestination {
+				pool, volume, path = c.destinationPool, c.destinationVolume, c.destinationPath
 			}
+
+			if retired.GetPool() != pool || retired.GetName() != volume {
+				continue
+			}
+
+			if path == "" {
+				// a copy known by its volume only: its pool is not looked up here
+				m.reportf(format, c.name, node, retired.GetRetiredName()+" in storage pool "+pool)
+
+				continue
+			}
+
+			m.reportf(format, c.name, node, filepath.Join(filepath.Dir(path), retired.GetRetiredName()))
 		}
 	}
 }
@@ -633,10 +666,27 @@ func (m *vmMigration) moveCold() error {
 // A failed migration is not taken at its word: libvirt may have finished the move all the same, and withdrawing
 // the destination would then destroy the guest. The returned function releases the timeout such a move goes on with.
 func (m *vmMigration) moveLive() (context.CancelFunc, error) {
-	err := m.migrateWithProgress()
+	return m.migrate(false)
+}
+
+// moveOffline copies the disks of a virtual machine whose guest does not run, which the source node migrates paused.
+//
+// A guest which runs is asked to power itself off first, as for a restart.
+func (m *vmMigration) moveOffline(stopped bool) (context.CancelFunc, error) {
+	if stopped {
+		m.reportf("the virtual machine is stopped: its disks are copied with the guest paused")
+	} else if err := m.moveCold(); err != nil {
+		return func() {}, err
+	}
+
+	return m.migrate(true)
+}
+
+func (m *vmMigration) migrate(offline bool) (context.CancelFunc, error) {
+	err := m.migrateWithProgress(offline)
 	if err == nil {
 		// a migration the destination does not confirm is checked the way a failed one is
-		if err = m.reportCompletion(); err == nil {
+		if err = m.reportCompletion(offline); err == nil {
 			return func() {}, nil
 		}
 	}
@@ -651,7 +701,7 @@ func (m *vmMigration) moveLive() (context.CancelFunc, error) {
 		}
 	}
 
-	arrived, release, err := m.checkLiveOutcome(fmt.Errorf("error migrating: %w", err))
+	arrived, release, err := m.checkOutcome(fmt.Errorf("error migrating: %w", err), offline)
 	if err == nil && !arrived {
 		err = errors.New("migrate: the virtual machine is still on the source node")
 	}
@@ -694,12 +744,33 @@ func (m *vmMigration) requestAbort(attempts int) error {
 	return err
 }
 
+func (m *vmMigration) checkOutcome(cause error, offline bool) (bool, context.CancelFunc, error) {
+	if offline {
+		return m.checkOfflineOutcome(cause)
+	}
+
+	return m.checkLiveOutcome(cause)
+}
+
 // checkLiveOutcome finds out where the virtual machine is after a live move failed (cause) or was aborted (nil cause).
 //
 // When it stayed on the source node, the destination is withdrawn. When it arrived on the destination,
 // the move is to be finished, and release frees the fresh timeout to do it in.
 func (m *vmMigration) checkLiveOutcome(cause error) (arrived bool, release context.CancelFunc, err error) {
 	arrived, waitErr := waitSingleDomain(m.ctx, m.c, m.source, m.destination, m.name)
+
+	return m.outcome(arrived, waitErr, cause)
+}
+
+// checkOfflineOutcome does what checkLiveOutcome does for an offline move, which has no running guest to look for:
+// the source node tells how its migration ended.
+func (m *vmMigration) checkOfflineOutcome(cause error) (arrived bool, release context.CancelFunc, err error) {
+	arrived, waitErr := m.waitOfflineOutcome()
+
+	return m.outcome(arrived, waitErr, cause)
+}
+
+func (m *vmMigration) outcome(arrived bool, waitErr, cause error) (bool, context.CancelFunc, error) {
 	if waitErr != nil {
 		if cause == nil {
 			return false, func() {}, waitErr
@@ -715,13 +786,66 @@ func (m *vmMigration) checkLiveOutcome(cause error) (arrived bool, release conte
 	if cause == nil {
 		m.warnf("the virtual machine had already moved to the destination")
 	} else {
-		m.warnf("the migration call failed (%v), but the virtual machine runs on the destination", cause)
+		m.warnf("the migration call failed (%v), but the virtual machine is on the destination", cause)
 	}
 
 	fresh, cancel := context.WithTimeout(context.WithoutCancel(m.ctx), outcomeTimeout)
 	m.srcCtx, m.dstCtx = client.WithNode(fresh, m.source), client.WithNode(fresh, m.destination)
 
 	return true, cancel, nil
+}
+
+// waitOfflineOutcome waits for the source node to end its migration, and reports whether the paused guest is on the destination.
+//
+// A migration which failed is not taken at its word: the domain may have arrived all the same, which only the nodes can tell.
+func (m *vmMigration) waitOfflineOutcome() (bool, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(m.ctx), outcomeTimeout)
+	defer cancel()
+
+	var outcome *hypervisor.VirtualMachineMigrationStatusSpec
+
+	if err := waitResource(client.WithNode(ctx, m.source), m.c, m.name, func(status *hypervisor.VirtualMachineMigrationStatus) bool {
+		if !status.TypedSpec().Phase.Terminal() {
+			return false
+		}
+
+		outcome = status.TypedSpec()
+
+		return true
+	}); err != nil {
+		return false, fmt.Errorf("the source node does not report how the migration ended, left as it is: %w", err)
+	}
+
+	if outcome.Phase == hypervisorhelpers.VirtualMachineMigrationPhaseCompleted {
+		return true, nil
+	}
+
+	if outcome.Phase == hypervisorhelpers.VirtualMachineMigrationPhaseAborted {
+		return false, nil
+	}
+
+	return m.pausedOnDestinationOnly(ctx)
+}
+
+// pausedOnDestinationOnly tells whether the domain is on the destination and no longer on the source.
+func (m *vmMigration) pausedOnDestinationOnly(ctx context.Context) (bool, error) {
+	observe := func(node string) (domainPresence, error) {
+		return observeSettled(client.WithNode(ctx, node), func(ctx context.Context) (domainPresence, error) {
+			return observeDomain(ctx, m.c, m.name)
+		}, 100*time.Millisecond, claimTimeout)
+	}
+
+	onSource, err := observe(m.source)
+	if err != nil {
+		return false, err
+	}
+
+	onDestination, err := observe(m.destination)
+	if err != nil {
+		return false, err
+	}
+
+	return onDestination.present && !onSource.present, nil
 }
 
 // abortIfRunning asks the source node to abort the migration, which is not an error when none is running.
@@ -752,7 +876,12 @@ func (m *vmMigration) abortRunning() error {
 		return m.cleanupInterrupted()
 	}
 
-	arrived, release, err := m.checkLiveOutcome(nil)
+	offline, err := m.sourceMigratesOffline()
+	if err != nil {
+		return err
+	}
+
+	arrived, release, err := m.checkOutcome(nil, offline)
 	defer release()
 
 	if err != nil {
@@ -770,7 +899,32 @@ func (m *vmMigration) abortRunning() error {
 		return err
 	}
 
-	return m.complete(migrationPlan{power: power})
+	return m.complete(migrationPlan{power: power, offline: offline})
+}
+
+// sourceMigratesOffline reads whether the migration the source node runs is an offline one.
+func (m *vmMigration) sourceMigratesOffline() (bool, error) {
+	status, found, err := m.sourceStatus()
+
+	return found && status.Offline, err
+}
+
+// sourceStatus returns the migration status the source node publishes, and whether it publishes one.
+func (m *vmMigration) sourceStatus() (hypervisor.VirtualMachineMigrationStatusSpec, bool, error) {
+	return m.sourceStatusIn(m.srcCtx)
+}
+
+func (m *vmMigration) sourceStatusIn(srcCtx context.Context) (hypervisor.VirtualMachineMigrationStatusSpec, bool, error) {
+	status, err := safe.StateGetByID[*hypervisor.VirtualMachineMigrationStatus](srcCtx, m.c.State(), m.name)
+	if state.IsNotFoundError(err) {
+		return hypervisor.VirtualMachineMigrationStatusSpec{}, false, nil
+	}
+
+	if err != nil {
+		return hypervisor.VirtualMachineMigrationStatusSpec{}, false, fmt.Errorf("error reading the migration status on the source: %w", err)
+	}
+
+	return *status.TypedSpec(), true, nil
 }
 
 func (m *vmMigration) declaredPower() (string, error) {
@@ -837,12 +991,76 @@ func (m *vmMigration) finish(power string, stopped bool) error {
 		}
 	}
 
+	if err := m.endDestination(); err != nil {
+		return err
+	}
+
+	return m.waitPower(stopped || declaredStopped)
+}
+
+// finishOffline gives the destination the power state the source declared, once the paused domain which arrived is gone from it.
+//
+// The document on the destination says stopped until the migration ends there, so its controller destroys the paused domain
+// as soon as the override goes: a start which found it would leave it paused. A virtual machine stopped by an operator and
+// declared running is stopped by force instead, which destroys the domain the same way, as nothing can ask a paused guest to power off.
+func (m *vmMigration) finishOffline(power string, stopped bool) error {
+	declaredStopped := power == hypervisorhelpers.PowerStateStopped.String()
+	carriedStopped := stopped && !declaredStopped
+
+	if err := m.removePausedDomain(carriedStopped); err != nil {
+		return err
+	}
+
+	if !declaredStopped {
+		if err := m.declarePower(power, false, false); err != nil {
+			return err
+		}
+
+		if err := m.waitRendered(power); err != nil {
+			return fmt.Errorf("error waiting for the destination to render the power state: %w", err)
+		}
+	}
+
+	if carriedStopped {
+		if err := m.endDestination(); err != nil {
+			return err
+		}
+	}
+
+	return m.waitPower(declaredStopped || carriedStopped)
+}
+
+// removePausedDomain makes the destination destroy the paused domain which arrived, and waits until it is gone.
+func (m *vmMigration) removePausedDomain(forceStop bool) error {
+	if forceStop {
+		if _, err := m.c.HypervisorService().Stop(m.dstCtx, &machine.VirtualMachineStopRequest{Name: m.name, Force: true}); err != nil {
+			return fmt.Errorf("error stopping on destination: %w", err)
+		}
+	} else if err := m.endDestination(); err != nil {
+		return err
+	}
+
+	if err := waitGone[*hypervisor.VirtualMachineDomainStatus](m.dstCtx, m.c, m.name); err != nil {
+		return fmt.Errorf("error waiting for the destination to remove the paused domain: %w", err)
+	}
+
+	m.reportf("the paused domain is removed from the destination")
+
+	return nil
+}
+
+func (m *vmMigration) endDestination() error {
 	if _, err := m.endMigration(m.dstCtx, nil); err != nil {
 		return fmt.Errorf("error ending the migration on destination: %w", err)
 	}
 
+	return nil
+}
+
+// waitPower waits for the virtual machine to be as declared, running or stopped, on the destination.
+func (m *vmMigration) waitPower(stopped bool) error {
 	expected := hypervisorhelpers.VirtualMachinePowerStateRunning
-	if stopped || declaredStopped {
+	if stopped {
 		expected = hypervisorhelpers.VirtualMachinePowerStateStopped
 	}
 
@@ -931,7 +1149,7 @@ func (m *vmMigration) removeFromSource() error {
 		return fmt.Errorf("error ending the migration on source: %w", err)
 	}
 
-	m.reportRetired(response, copies, m.source, "the previous copy of disk %s stays on %s as %s", func(c diskCopy) string { return c.path })
+	m.reportRetired(response, copies, m.source, "the previous copy of disk %s stays on %s as %s", false)
 
 	if declared {
 		m.reportf("removed from the source configuration")
@@ -940,16 +1158,21 @@ func (m *vmMigration) removeFromSource() error {
 	return nil
 }
 
-// sourceCopies returns the disks copied to the destination: the ones this command copied, or the ones the nodes say
-// are not the same file, when an earlier command did.
+// sourceCopies returns the disks copied to the destination: the ones the source node recorded when its migration completed,
+// else the ones this command copied, else the ones the nodes say are not the same file, when an earlier command did.
 func (m *vmMigration) sourceCopies() ([]diskCopy, error) {
-	if m.copies != nil {
-		return m.copies, nil
-	}
-
 	source, err := vmDisks(m.srcCtx, m.c, m.name)
 	if err != nil {
 		return nil, fmt.Errorf("error reading the disks on the source: %w", err)
+	}
+
+	recorded, err := m.recordedSourceCopies(source)
+	if err != nil || len(recorded) > 0 {
+		return recorded, err
+	}
+
+	if m.copies != nil {
+		return m.copies, nil
 	}
 
 	destination, err := vmDisks(m.dstCtx, m.c, m.name)
@@ -958,6 +1181,21 @@ func (m *vmMigration) sourceCopies() ([]diskCopy, error) {
 	}
 
 	return copiedDisks(source, destination, m.mapping), nil
+}
+
+// recordedSourceCopies returns the copies the source node says its completed migration made, which tell a disk copied to a local
+// storage pool of the same name from one both nodes share.
+func (m *vmMigration) recordedSourceCopies(disks []hypervisor.VirtualMachineDiskStatusSpec) ([]diskCopy, error) {
+	status, found, err := m.sourceStatus()
+	if err != nil || !found {
+		return nil, err
+	}
+
+	if status.Role != hypervisorhelpers.VirtualMachineMigrationRoleSource || status.Phase != hypervisorhelpers.VirtualMachineMigrationPhaseCompleted {
+		return nil, nil
+	}
+
+	return recordedCopies(status.Copies, disks), nil
 }
 
 const (
@@ -1086,7 +1324,7 @@ func notReadyDisks(ctx context.Context, c *client.Client, name string) string {
 // Every storage pool the virtual machine uses, which the mapping does not send elsewhere, must be mounted at the same path on both nodes,
 // and every writable disk in it must be the same file there: a destination with other storage under the pool name would provision a disk
 // of its own. Two nodes read the same owner identity, which Talos stamps on every writable disk file, only for the same file.
-func sameStorage(srcCtx, dstCtx context.Context, c *client.Client, name string, mapping storageMapping) (int, error) {
+func sameStorage(srcCtx, dstCtx context.Context, c *client.Client, name, destinationNode string, mapping storageMapping) (int, error) {
 	disks, err := vmDisks(srcCtx, c, name)
 	if err != nil {
 		return 0, fmt.Errorf("error reading the disks on the source: %w", err)
@@ -1104,7 +1342,7 @@ func sameStorage(srcCtx, dstCtx context.Context, c *client.Client, name string, 
 			continue
 		}
 
-		if err = samePoolMount(srcCtx, dstCtx, c, pool); err != nil {
+		if err = samePoolMount(srcCtx, dstCtx, c, pool, destinationNode); err != nil {
 			return 0, err
 		}
 
@@ -1166,7 +1404,7 @@ func sameDiskFile(srcCtx, dstCtx context.Context, c *client.Client, spec *hyperv
 	return nil
 }
 
-func samePoolMount(srcCtx, dstCtx context.Context, c *client.Client, pool string) error {
+func samePoolMount(srcCtx, dstCtx context.Context, c *client.Client, pool, destinationNode string) error {
 	source, err := safe.StateGetByID[*storage.StoragePoolStatus](srcCtx, c.State(), pool)
 	if err != nil {
 		return fmt.Errorf("error getting storage pool %q on the source: %w", pool, err)
@@ -1174,7 +1412,7 @@ func samePoolMount(srcCtx, dstCtx context.Context, c *client.Client, pool string
 
 	destination, err := safe.StateGetByID[*storage.StoragePoolStatus](dstCtx, c.State(), pool)
 	if err != nil {
-		return fmt.Errorf("error getting storage pool %q on the destination: %w", pool, err)
+		return missingPoolError(pool, destinationNode, err)
 	}
 
 	if destination.TypedSpec().Phase != storage.StoragePoolPhaseReady {
@@ -1187,6 +1425,15 @@ func samePoolMount(srcCtx, dstCtx context.Context, c *client.Client, pool string
 	}
 
 	return nil
+}
+
+// missingPoolError says what to do about a storage pool the destination does not have, and keeps any other error as it is.
+func missingPoolError(pool, destinationNode string, err error) error {
+	if state.IsNotFoundError(err) {
+		return fmt.Errorf("storage pool %q does not exist on %s: give the pool to copy its disks to with --target-storage %s:<pool>", pool, destinationNode, pool)
+	}
+
+	return fmt.Errorf("error getting storage pool %q on the destination: %w", pool, err)
 }
 
 func diskOwner(ctx context.Context, c *client.Client, path string) (string, error) {
@@ -1417,7 +1664,7 @@ func init() {
 	flags.DurationVar(&hypervisorMigrateCmdFlags.timeout, "timeout", 10*time.Minute,
 		"time allowed for the whole command, the copy of the disks included (when not given, extended for each GiB of disk to copy)")
 	flags.StringArrayVar(&hypervisorMigrateCmdFlags.targetStorage, "target-storage", nil,
-		"storage pool of the destination to copy the disks to, while the guest runs: a pool for every pool of the virtual machine, "+
+		"storage pool of the destination to copy the disks to: a pool for every pool of the virtual machine, "+
 			"or source-pool:destination-pool. Can be repeated. A pool which is not given is the same storage on both nodes")
 	flags.UintVar(&hypervisorMigrateCmdFlags.bwlimit, "bwlimit", 0, "limit the bandwidth of a live move, in MiB/s (0: no limit)")
 	flags.DurationVar(&hypervisorMigrateCmdFlags.maxDowntime, "max-downtime", 0,

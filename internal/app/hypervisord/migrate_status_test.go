@@ -181,7 +181,8 @@ func TestMigrateStatusOnTheSourceFollowsTheJob(t *testing.T) {
 		Pass:                1,
 		DirtyBytesPerSecond: 12 << 20,
 	}, spec.Memory)
-	require.Equal(t, hypervisor.VirtualMachineMigrationDataSpec{Total: 8 << 30, Processed: 2 << 30, Remaining: 6 << 30, BytesPerSecond: 410 << 20}, spec.Disks)
+	require.Equal(t, hypervisor.VirtualMachineMigrationDataSpec{Total: 8 << 30, Processed: 2 << 30, Remaining: 6 << 30, BytesPerSecond: 2 << 30}, spec.Disks,
+		"libvirt reports no rate for the disks, which is the change since the start")
 	require.Equal(t, 300*time.Millisecond, spec.Downtime, "the expected downtime while migrating")
 
 	run.migrations.unblock(nil)

@@ -177,11 +177,13 @@ description: Talos gRPC API reference.
     - [VirtualMachineMigrateResponse](#machine.VirtualMachineMigrateResponse)
     - [VirtualMachineRebootRequest](#machine.VirtualMachineRebootRequest)
     - [VirtualMachineRebootResponse](#machine.VirtualMachineRebootResponse)
+    - [VirtualMachineRetiredVolume](#machine.VirtualMachineRetiredVolume)
     - [VirtualMachineScreenshotRequest](#machine.VirtualMachineScreenshotRequest)
     - [VirtualMachineStartRequest](#machine.VirtualMachineStartRequest)
     - [VirtualMachineStartResponse](#machine.VirtualMachineStartResponse)
     - [VirtualMachineStopRequest](#machine.VirtualMachineStopRequest)
     - [VirtualMachineStopResponse](#machine.VirtualMachineStopResponse)
+    - [VirtualMachineVolume](#machine.VirtualMachineVolume)
   
     - [HypervisorService](#machine.HypervisorService)
   
@@ -3488,6 +3490,7 @@ VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migrati
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
 | name | [string](#string) |  | Name of the virtual machine whose migration ends. |
+| retired_volumes | [VirtualMachineVolume](#machine.VirtualMachineVolume) | repeated | Volumes to retire, once this host does not declare the virtual machine any more. |
 
 
 
@@ -3498,6 +3501,11 @@ VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migrati
 
 ### VirtualMachineMigrateEndResponse
 
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| retired | [VirtualMachineRetiredVolume](#machine.VirtualMachineRetiredVolume) | repeated | Volumes which were renamed. A volume which was not there is not listed. |
 
 
 
@@ -3555,6 +3563,8 @@ VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migrati
 | token | [bytes](#bytes) |  | Token returned by MigrateIncoming on the destination host. Required. |
 | progress_timeout | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time without anything transferred after which this host aborts the migration. Zero means 150 seconds. |
 | completion_timeout | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time after which this host aborts a migration which has not completed. Zero means 150 seconds per GiB of data to transfer, memory and disks. |
+| destination_domain_xml | [string](#string) |  | Domain definition the destination renders for the virtual machine. When a disk or the cloud-init seed has another path there, the guest is migrated with it, and the disks which are not shared are copied. Empty keeps every path as it is. |
+| copy_disk_paths | [string](#string) | repeated | Paths on this host of the disks to copy, whatever their path on the destination: the two hosts may hold a local storage pool of the same name at the same path. |
 
 
 
@@ -3573,7 +3583,7 @@ VirtualMachineMigrateResponse reports the progress of a migration on the source 
 | memory | [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress) |  | Progress of the guest memory. |
 | memory_pass | [uint64](#uint64) |  | Pass over the guest memory, which starts again for the pages the guest dirtied. |
 | memory_dirty_bytes_per_second | [uint64](#uint64) |  | Memory the guest dirties, in bytes per second. |
-| disks | [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress) |  | Progress of the disks, which no migration copies yet. |
+| disks | [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress) |  | Progress of the disks which are copied. |
 | downtime | [google.protobuf.Duration](#google.protobuf.Duration) |  | Pause of the guest: the expected one while migrating. |
 | elapsed | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time the migration has lasted. |
 
@@ -3602,6 +3612,23 @@ VirtualMachineMigrateResponse reports the progress of a migration on the source 
 
 ### VirtualMachineRebootResponse
 
+
+
+
+
+
+
+<a name="machine.VirtualMachineRetiredVolume"></a>
+
+### VirtualMachineRetiredVolume
+VirtualMachineRetiredVolume is a volume which was renamed.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| pool | [string](#string) |  | Name of the storage pool. |
+| name | [string](#string) |  | Name of the volume before. |
+| retired_name | [string](#string) |  | Name of the volume now. |
 
 
 
@@ -3675,6 +3702,22 @@ VirtualMachineMigrateResponse reports the progress of a migration on the source 
 
 
 
+
+<a name="machine.VirtualMachineVolume"></a>
+
+### VirtualMachineVolume
+VirtualMachineVolume names a volume of a storage pool: a file in the directory of the pool.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| pool | [string](#string) |  | Name of the storage pool. |
+| name | [string](#string) |  | Name of the file in the directory of the pool. |
+
+
+
+
+
  <!-- end messages -->
 
  <!-- end enums -->
@@ -3696,9 +3739,9 @@ HypervisorService exposes virtual machine APIs.
 | Reboot | [VirtualMachineRebootRequest](#machine.VirtualMachineRebootRequest) | [VirtualMachineRebootResponse](#machine.VirtualMachineRebootResponse) | Reboot restarts a running virtual machine, leaving the machine configuration alone. |
 | Screenshot | [VirtualMachineScreenshotRequest](#machine.VirtualMachineScreenshotRequest) | [.common.Data](#common.Data) stream | Screenshot captures the current display of a running virtual machine. The image is PNG, streamed in chunks. It is at the guest's native resolution, unless the request bounds its size, in which case it is scaled down to fit, keeping its aspect ratio. An error after the first chunk aborts the stream, and the received data must be discarded. |
 | MigrateIncoming | [VirtualMachineMigrateIncomingRequest](#machine.VirtualMachineMigrateIncomingRequest) | [VirtualMachineMigrateIncomingResponse](#machine.VirtualMachineMigrateIncomingResponse) | MigrateIncoming prepares this host to receive a virtual machine from another host. It overrides the power state to incoming for the current host boot: the disks and the cloud-init seed are made ready, nothing is started, and a domain which arrives by migration is claimed. It also opens an ephemeral TCP port, for the source host only, which carries the migration in a TLS 1.3 tunnel with a key and a certificate made for this migration alone, and a random token. The tunnel reaches this host's QEMU daemon and the sockets of the incoming QEMU. The response returns the certificate and the token, which the caller gives to the source host in Migrate. The port closes after 15 minutes, which does not cut a migration under way, or when MigrateEnd is called. |
-| Migrate | [VirtualMachineMigrateRequest](#machine.VirtualMachineMigrateRequest) | [VirtualMachineMigrateResponse](#machine.VirtualMachineMigrateResponse) stream | Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming. The disks stay where they are: they must be on storage both hosts mount. The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its certificate only, and presents the token to it. The migration belongs to this host, not to the call: it goes on when the caller goes away, and the call reports its progress, about once a second. The call ends with the migration: with OK when it completed, with Aborted when it failed and the virtual machine stayed on this host, and with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists when the virtual machine is being migrated already. This host aborts the migration by itself when libvirt reports no migration job a minute after the call, when nothing is transferred for the progress timeout, or when it lasts longer than the completion timeout. |
+| Migrate | [VirtualMachineMigrateRequest](#machine.VirtualMachineMigrateRequest) | [VirtualMachineMigrateResponse](#machine.VirtualMachineMigrateResponse) stream | Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming. The disks which keep their path on the destination stay where they are: they must be on storage both hosts mount. The disks which have another path there are copied while the guest runs. The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its certificate only, and presents the token to it. The migration belongs to this host, not to the call: it goes on when the caller goes away, and the call reports its progress, about once a second. The call ends with the migration: with OK when it completed, with Aborted when it failed and the virtual machine stayed on this host, and with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists when the virtual machine is being migrated already. This host aborts the migration by itself when libvirt reports no migration job a minute after the call, when nothing is transferred for the progress timeout, or when it lasts longer than the completion timeout. |
 | MigrateAbort | [VirtualMachineMigrateAbortRequest](#machine.VirtualMachineMigrateAbortRequest) | [VirtualMachineMigrateAbortResponse](#machine.VirtualMachineMigrateAbortResponse) | MigrateAbort asks this host, the source of a migration under way, to abort it. The running Migrate call then fails, and the virtual machine stays on this host. It fails with FailedPrecondition when no migration of the virtual machine is under way. |
-| MigrateEnd | [VirtualMachineMigrateEndRequest](#machine.VirtualMachineMigrateEndRequest) | [VirtualMachineMigrateEndResponse](#machine.VirtualMachineMigrateEndResponse) | MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other power override is kept while this host declares the virtual machine, and dropped once it does not. It fails with FailedPrecondition when the migrated override would be dropped while this host still declares the virtual machine, as that would start again a guest which has left. Ending a migration which is over, or never began, is not an error. |
+| MigrateEnd | [VirtualMachineMigrateEndRequest](#machine.VirtualMachineMigrateEndRequest) | [VirtualMachineMigrateEndResponse](#machine.VirtualMachineMigrateEndResponse) | MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other power override is kept while this host declares the virtual machine, and dropped once it does not. It fails with FailedPrecondition when the migrated override would be dropped while this host still declares the virtual machine, as that would start again a guest which has left. Once this host does not declare the virtual machine, it also drops the mark which keeps it from starting the guest again after a reboot, and renames the retired volumes: each one is renamed in the directory of its storage pool to its name followed by .retired- and the time, and never deleted nor overwritten. It fails with InvalidArgument for a volume name which is not a plain file name starting with the name of the virtual machine and two underscores, or a storage pool this host does not have, and with FailedPrecondition for any retired volume while this host declares the virtual machine. A volume which is not there is skipped. Ending a migration which is over, or never began, is not an error. |
 
  <!-- end services -->
 

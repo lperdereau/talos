@@ -292,7 +292,13 @@ func (s *Service) migrateDomain(
 	stopWatching()
 
 	if err != nil {
-		return s.cleanupFailedMigration(work, m, identity, previous, err)
+		return s.cleanupFailedMigration(work, m, identity, destination, previous, err)
+	}
+
+	// the guest runs on the destination: this host must not start it again, even after a reboot
+	if err = s.markMigrated(identity.Name, destination); err != nil {
+		s.logger.Error("failed to record that a virtual machine was migrated away: it may start again here after a reboot",
+			zap.String("virtual_machine", identity.Name), zap.Error(err))
 	}
 
 	s.logger.Info("virtual machine migrated", zap.String("virtual_machine", identity.Name), zap.Stringer("destination", destination))

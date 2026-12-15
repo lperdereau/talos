@@ -1458,6 +1458,9 @@ const (
 	// LogMountPoint is the path to the logs mount point.
 	LogMountPoint = "/var/log"
 
+	// VirtualMachineMigratedDirectory is the directory holding a file for each virtual machine which was migrated away from the host.
+	VirtualMachineMigratedDirectory = "/var/lib/hypervisor/migrated/"
+
 	// KubernetesPodLogsDirectory is the directory kubelet writes pod container logs to.
 	KubernetesPodLogsDirectory = "/var/log/pods"
 

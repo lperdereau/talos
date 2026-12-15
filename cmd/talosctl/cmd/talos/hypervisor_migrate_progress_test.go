@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/types/known/durationpb"
 
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 )
 
 const (
@@ -87,4 +89,31 @@ func TestCompletedAndSwitchoverLines(t *testing.T) {
 	require.Equal(t, "migration completed in 8.1s, average 36 MiB/s", completedLine(8073*time.Millisecond, 307116774))
 	require.Equal(t, "migration completed in 0s", completedLine(0, 0))
 	require.Equal(t, "switchover: guest paused 74ms", switchoverLine(74*time.Millisecond+300*time.Microsecond))
+}
+
+func TestCompletionLine(t *testing.T) {
+	t.Parallel()
+
+	outcome := &hypervisor.VirtualMachineMigrationStatusSpec{
+		Elapsed: 10 * time.Second,
+		Memory:  hypervisor.VirtualMachineMigrationMemorySpec{Data: hypervisor.VirtualMachineMigrationDataSpec{Processed: gib}},
+	}
+
+	memoryOnly := &machine.VirtualMachineMigrateResponse{
+		Memory:  dataProgress(gib, gib/2, 0, 0),
+		Elapsed: durationpb.New(9 * time.Second),
+	}
+
+	withDisks := &machine.VirtualMachineMigrateResponse{
+		Memory:  dataProgress(gib, gib/2, 0, 0),
+		Disks:   dataProgress(7*gib, 7*gib, 0, 0),
+		Elapsed: durationpb.New(9 * time.Second),
+	}
+
+	require.Equal(t, completedLine(10*time.Second, gib), completionLine(outcome, memoryOnly), "what the destination measured")
+	require.Equal(t, completedLine(9*time.Second, gib/2), completionLine(nil, memoryOnly), "the last progress of the source, when the destination reports none")
+	require.Equal(t, "migration completed in 10s: disks 7.0 GiB, memory 1.0 GiB", completionLine(outcome, withDisks))
+	require.Equal(t, "migration completed in 9s: disks 7.0 GiB, memory 512 MiB", completionLine(nil, withDisks))
+	require.Equal(t, completedLine(10*time.Second, gib), completionLine(outcome, nil))
+	require.Empty(t, completionLine(nil, nil))
 }

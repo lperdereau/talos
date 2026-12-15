@@ -140,6 +140,7 @@ type domainWireFixture struct {
 	downtimes  []downtimeCall
 	aborts     []string
 	jobReads   []jobRead
+	xmlFlags   []uint32
 }
 
 func decodeString(payload []byte) string {
@@ -205,6 +206,8 @@ func (f *domainWireFixture) handle(conn net.Conn, call []byte) error {
 	case 14: // DOMAIN_GET_XML_DESC
 		name := decodeString(call[24:])
 		payload = encodeString(f.records[name].xml)
+		// the flags follow the name, the UUID and the ID of the domain
+		f.xmlFlags = append(f.xmlFlags, binary.BigEndian.Uint32(call[24+(4+len(name)+3)/4*4+16+4:]))
 	case 16: // DOMAIN_GET_INFO
 		return replyDomainInfo(conn, call)
 	case 353: // DOMAIN_INTERFACE_ADDRESSES

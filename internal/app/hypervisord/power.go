@@ -31,6 +31,11 @@ func (s *Service) Start(ctx context.Context, in *machine.VirtualMachineStartRequ
 
 	defer unlock()
 
+	// removed first: the controller refuses to start a virtual machine while the mark is there
+	if err = s.removeMarker(in.GetName()); err != nil {
+		return nil, err
+	}
+
 	if err = s.drive(ctx, in.GetName(), hypervisorhelpers.PowerStateRunning, hypervisorhelpers.StopModeUnknown); err != nil {
 		return nil, err
 	}

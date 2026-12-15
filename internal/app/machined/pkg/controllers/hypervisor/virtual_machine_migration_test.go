@@ -5,6 +5,7 @@
 package hypervisor_test
 
 import (
+	"net/netip"
 	"os"
 	"path/filepath"
 	"time"
@@ -14,7 +15,9 @@ import (
 	"github.com/opencontainers/go-digest"
 
 	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/ctest"
+	hypervisorctrl "github.com/siderolabs/talos/internal/app/machined/pkg/controllers/hypervisor"
 	libvirtdomain "github.com/siderolabs/talos/internal/pkg/libvirt/domain"
+	"github.com/siderolabs/talos/internal/pkg/libvirt/migrated"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 )
@@ -239,4 +242,28 @@ func (s *VirtualMachineDomainSuite) TestMigratedLeavesAPresentDomainAloneAndRele
 	s.assertDiskHeld(disk.Metadata().ID(), false)
 	s.assertFinalizer(diskStatusVM, false)
 	s.assertStartedOnce()
+}
+
+// A virtual machine which was migrated away is not started again while its mark is there, whatever its power state says.
+func (s *VirtualMachineDomainSuite) TestAMarkHoldsBackTheStartOfAMigratedVirtualMachine() {
+	directory := s.T().TempDir()
+	s.Require().NoError(migrated.Write(directory, diskStatusVM, migrated.Marker{Peer: netip.MustParseAddr("192.0.2.2"), At: time.Now()}))
+	s.Require().NoError(s.Runtime().RegisterController(&hypervisorctrl.VirtualMachineController{Open: s.client.open, MigratedDirectory: directory}))
+
+	spec := newDomainSpec(diskStatusVM)
+	spec.TypedSpec().PowerState = hypervisorhelpers.PowerStateRunning.String()
+	spec.TypedSpec().DomainXML = migratingXML
+	s.Create(spec)
+
+	s.assertNeverStarted()
+	s.assertNoStarts()
+
+	s.Require().NoError(migrated.Remove(directory, diskStatusVM))
+
+	ctest.UpdateWithConflicts(s, spec, func(res *hypervisor.VirtualMachineDomainSpec) error {
+		res.TypedSpec().StopRequest = "started by the operator"
+
+		return nil
+	})
+	s.assertDomain(diskStatusVM, migratingXML, true)
 }

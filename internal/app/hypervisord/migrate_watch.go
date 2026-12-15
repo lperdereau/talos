@@ -45,6 +45,25 @@ type migrationLimits struct {
 	progressedAt time.Time
 }
 
+// rateMeter computes a rate from the change of a counter between two polls.
+type rateMeter struct {
+	processed uint64
+	at        time.Time
+}
+
+// update returns the bytes per second since the previous poll, or since the start for the first one.
+func (r *rateMeter) update(processed uint64, now time.Time) uint64 {
+	var rate uint64
+
+	if elapsed := now.Sub(r.at).Seconds(); elapsed > 0 && processed >= r.processed {
+		rate = uint64(float64(processed-r.processed) / elapsed)
+	}
+
+	r.processed, r.at = processed, now
+
+	return rate
+}
+
 func newMigrationLimits(started time.Time, in *machine.VirtualMachineMigrateRequest) *migrationLimits {
 	limits := &migrationLimits{
 		started:           started,
@@ -136,6 +155,9 @@ func (s *Service) pollMigration(ctx context.Context, m *sourceMigration, identit
 	ticker := s.clock.NewTicker(migrationPollInterval)
 	defer ticker.Stop()
 
+	// libvirt reports no rate for the disks
+	diskRate := rateMeter{at: limits.started}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -151,6 +173,10 @@ func (s *Service) pollMigration(ctx context.Context, m *sourceMigration, identit
 		}
 
 		now := s.clock.Now()
+
+		if job.Type == domain.JobRunning {
+			job.Disk.BytesPerSecond = diskRate.update(job.Disk.Processed, now)
+		}
 
 		s.publishProgress(ctx, m, job, now)
 

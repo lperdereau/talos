@@ -72,7 +72,7 @@ const (
 	streamControl streamKind = iota + 1
 	// streamMemory carries the guest memory to the incoming QEMU.
 	streamMemory
-	// streamDisks carries the disks to the NBD server of the incoming QEMU. Nothing uses it yet.
+	// streamDisks carries the disks to the NBD server of the incoming QEMU, one connection for each disk.
 	streamDisks
 )
 

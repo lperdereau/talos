@@ -796,7 +796,8 @@ A macvtap interface on a bridge or bond port is now rejected before the domain s
 
 The new `talosctl hypervisor migrate <vm-name> --to <node>` command moves a virtual machine from the node given with `--nodes` to another node,
 while the guest keeps running.
-The disks are not copied: both nodes must mount the storage pools of the disks, and the command refuses a destination which does not see the same disk files.
+The disks stay where they are: both nodes must mount the storage pools of the disks, and the command refuses a destination which does not see the same disk files,
+unless `--target-storage` copies them, while the guest runs, to another storage pool of the destination.
 With `--restart`, the guest is asked to power off and is started again on the destination.
 A virtual machine which is stopped is moved without being started.
 
@@ -807,6 +808,10 @@ that the host links of its interfaces exist on the destination, and, for the `ho
 A live move is tuned with `--bwlimit`, `--max-downtime`, `--progress-timeout` and `--completion-timeout`.
 Interrupting the command, or running it with `--abort` against the source node, aborts the migration and the virtual machine stays on the source node.
 Running the command again recognizes what an interrupted move left, and finishes or withdraws it.
+
+`--target-storage pool` (or `source-pool:destination-pool`, repeated as needed) copies the disks and the cloud-init seed of the pools it names, and the command refuses a destination which already holds the volume a disk would have there.
+The previous copies are renamed with a `.retired-` suffix, never deleted: on the source after the move, on the destination if it is withdrawn.
+A node which migrated a virtual machine away records it durably, and does not start the guest again after a reboot until the move is finished or `talosctl hypervisor start` is run.
 
 The migration runs in a TLS 1.3 tunnel which the destination opens for the source node only, keyed for each migration through the Talos API.
 A firewall must allow one TCP port, chosen at random, from the source node to the destination node.

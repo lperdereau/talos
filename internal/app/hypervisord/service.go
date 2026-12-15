@@ -27,6 +27,7 @@ import (
 
 	"github.com/siderolabs/talos/internal/pkg/libvirt/domain"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 )
 
@@ -65,6 +66,7 @@ type Service struct {
 	relayed     map[string]map[net.Conn]struct{}
 
 	migrationBase  string
+	migratedBase   string
 	incomingWindow time.Duration
 	clock          clockwork.Clock
 }
@@ -139,6 +141,13 @@ func WithMigrationDirectory(base string) ServiceOption {
 	}
 }
 
+// WithMigratedDirectory sets the directory holding a file for each virtual machine which was migrated away from this host.
+func WithMigratedDirectory(base string) ServiceOption {
+	return func(s *Service) {
+		s.migratedBase = base
+	}
+}
+
 // ServiceOption configures optional hypervisor service capabilities.
 type ServiceOption func(*Service)
 
@@ -182,6 +191,7 @@ func NewService(resources state.State, logger *zap.Logger, open func(context.Con
 		clock:           clockwork.NewRealClock(),
 		incoming:        make(map[string]*migrationWindow),
 		migrationBase:   defaultMigrationBase,
+		migratedBase:    constants.VirtualMachineMigratedDirectory,
 		incomingWindow:  defaultIncomingWindow,
 		relayed:         make(map[string]map[net.Conn]struct{}),
 		logger:          logger,

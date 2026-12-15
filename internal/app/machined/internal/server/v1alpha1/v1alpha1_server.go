@@ -172,7 +172,7 @@ func (s *Server) Register(obj *grpc.Server) {
 	machine.RegisterDebugServiceServer(obj, &debug.Service{})
 
 	connector := libvirt.New().DomainConnector()
-	machine.RegisterHypervisorServiceServer(obj, hypervisord.NewService(
+	hypervisorService := hypervisord.NewService(
 		resourceState,
 		s.Logger,
 		connector.OpenConsole,
@@ -184,7 +184,11 @@ func (s *Server) Register(obj *grpc.Server) {
 		// on behalf of operators. Console and VNC sessions keep reading through the filter.
 		hypervisord.WithPowerState(rawResourceState),
 		hypervisord.WithMigrationConnector(connector.OpenMigration, connector.DialDaemon),
-	))
+	)
+	machine.RegisterHypervisorServiceServer(obj, hypervisorService)
+
+	go hypervisorService.Run(s.ShutdownCtx)
+
 	machine.RegisterLifecycleServiceServer(obj, lifecycle.NewService(s.Controller.Runtime(), s.Logger, s.ConsoleLogger))
 	machine.RegisterContentLibraryServiceServer(obj, contentlibrary.NewService(rawResourceState, s.Logger))
 	cluster.RegisterClusterServiceServer(obj, s)

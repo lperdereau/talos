@@ -609,9 +609,13 @@ func (c *client) definitionMetadata(found libvirt.Domain) (definitionDigests, er
 		return definitionDigests{}, err
 	}
 
+	return definitionDigestsOf(found, currentXML)
+}
+
+func definitionDigestsOf(found libvirt.Domain, currentXML string) (definitionDigests, error) {
 	var current libvirtxml.Domain
 
-	if err = current.Unmarshal(currentXML); err != nil {
+	if err := current.Unmarshal(currentXML); err != nil {
 		return definitionDigests{}, err
 	}
 
@@ -623,7 +627,7 @@ func (c *client) definitionMetadata(found libvirt.Domain) (definitionDigests, er
 		Definition definitionDigests `xml:"https://talos.dev/libvirt/domain definition"`
 	}
 
-	if err = xml.Unmarshal([]byte("<metadata>"+current.Metadata.XML+"</metadata>"), &metadata); err != nil {
+	if err := xml.Unmarshal([]byte("<metadata>"+current.Metadata.XML+"</metadata>"), &metadata); err != nil {
 		return definitionDigests{}, fmt.Errorf("invalid domain metadata: %w", err)
 	}
 

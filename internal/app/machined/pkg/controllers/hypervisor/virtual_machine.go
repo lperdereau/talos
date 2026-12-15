@@ -26,6 +26,7 @@ import (
 	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/internal/lifecycle"
 	machineruntime "github.com/siderolabs/talos/internal/app/machined/pkg/runtime"
 	libvirtdomain "github.com/siderolabs/talos/internal/pkg/libvirt/domain"
+	"github.com/siderolabs/talos/internal/pkg/libvirt/migrated"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
@@ -46,6 +47,8 @@ const (
 type VirtualMachineController struct {
 	V1Alpha1Mode machineruntime.Mode
 	Open         func(context.Context) (libvirtdomain.Client, error)
+	// MigratedDirectory holds a file for each virtual machine which was migrated away from this host, and is not started again.
+	MigratedDirectory string
 
 	// Rejected acquisitions never reached Start. Keep failed releases distinct
 	// from existing attachments across controller retries.
@@ -456,6 +459,10 @@ func (ctrl *VirtualMachineController) reconcile(ctx context.Context, r controlle
 		case errors.Is(err, errDiskNotReady):
 			logger.Info("virtual machine is waiting for its disks",
 				zap.String("virtual_machine", spec.Metadata().ID()), zap.Error(err))
+		case errors.As(err, new(*migrated.Error)):
+			// Retried when the operator starts the virtual machine, which changes its power override.
+			logger.Warn("virtual machine is held back by a move which was not finished",
+				zap.String("virtual_machine", spec.Metadata().ID()), zap.Error(err))
 		case placement.IsHeld(err):
 			// Retried when the host NUMA topology or the definition changes.
 			logger.Warn("virtual machine is held back by its host placement",
@@ -653,11 +660,19 @@ func (ctrl *VirtualMachineController) startSpec(ctx context.Context, r controlle
 
 	// Admitted only when libvirt would create or replace the domain: an unchanged running domain
 	// is never stopped because the host inventory changed under it.
-	admission := libvirtdomain.WithStartAdmission(func() error {
+	placed := libvirtdomain.WithStartAdmission(func() error {
 		return checkDomainPlacement(ctx, r, name, spec.TypedSpec().DomainXML)
 	})
 
-	if err := client.Start(identity, spec.TypedSpec().DomainXML, admission); err != nil {
+	unmigrated := libvirtdomain.WithStartAdmission(func() error {
+		if ctrl.MigratedDirectory == "" {
+			return nil
+		}
+
+		return migrated.Check(ctrl.MigratedDirectory, name)
+	})
+
+	if err := client.Start(identity, spec.TypedSpec().DomainXML, unmigrated, placed); err != nil {
 		return fmt.Errorf("failed to start domain %q: %w", name, err)
 	}
 

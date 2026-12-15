@@ -376,6 +376,9 @@ func TestMigrationTunnelCarriesEachStreamToItsSocket(t *testing.T) {
 			driverDials++
 		}
 
+		// One connection of the disks stream for each disk to copy, at once.
+		exchanged = errors.Join(exchanged, exchangeAtOnce(filepath.Join(srcDir, "nbd.sock"), "nbd:", "disk", 3))
+
 		return nil
 	}
 
@@ -567,28 +570,35 @@ func TestMigrationTunnelRefusesPeersWhichDoNotSpeakTLS13(t *testing.T) {
 	destination := newDestination(t, "127.0.0.1").withSockets(t)
 	token := destination.tunnel.token
 
-	// Plain TCP, with the token and what a client of the old relay sent.
-	reply, err := speak(t, "", destination.tunnel.port, nil, append(hello(token, kindControl), "libvirt greeting"...))
-	require.Error(t, err)
-
-	// the server may answer with a TLS alert, nothing else
-	if len(reply) > 0 {
-		require.Equal(t, byte(21), reply[0])
+	// Plain TCP, with the token and what a client of the old relay sent; then something else entirely.
+	for _, message := range [][]byte{append(hello(token, kindControl), "libvirt greeting"...), []byte("GET / HTTP/1.0\r\n\r\n")} {
+		reply, err := speak(t, "", destination.tunnel.port, nil, message)
+		requireRefusedInTLS(t, reply, err)
 	}
-
-	reply, err = speak(t, "", destination.tunnel.port, nil, []byte("GET / HTTP/1.0\r\n\r\n"))
-	require.NotContains(t, string(reply), "HTTP/1.0 200")
-	require.Error(t, err)
 
 	// TLS 1.2 and below.
 	old := pinned(destination.tunnel.certificate)
 	old.MinVersion, old.MaxVersion = tls.VersionTLS10, tls.VersionTLS12
 
-	reply, err = speak(t, "", destination.tunnel.port, old, hello(token, kindControl))
+	reply, err := speak(t, "", destination.tunnel.port, old, hello(token, kindControl))
 	require.Empty(t, reply)
 	require.Error(t, err)
 
 	require.Zero(t, destination.daemon.dialCount())
+}
+
+// requireRefusedInTLS checks the answer of the tunnel to a peer which does not speak TLS: a TLS alert record, or
+// the connection closed with nothing. Whether the close comes with the alert or after it depends on timing.
+func requireRefusedInTLS(t *testing.T, reply []byte, err error) {
+	t.Helper()
+
+	if len(reply) == 0 {
+		require.Error(t, err)
+
+		return
+	}
+
+	require.Equal(t, byte(21), reply[0], "only a TLS alert comes back: %q", reply)
 }
 
 func TestMigrationTunnelRefusesAnotherSourceAddress(t *testing.T) {
@@ -714,4 +724,21 @@ func TestMigrationTunnelDirectoryStaysWhileAStreamIsRelayedPastTheWindow(t *test
 
 		return os.IsNotExist(statErr)
 	}, 30*time.Second, 50*time.Millisecond, "the last stream to end removes the directory")
+}
+
+// exchangeAtOnce opens several connections to a socket at once, and exchanges a message on each.
+func exchangeAtOnce(path, tag, name string, count int) error {
+	done := make(chan error, count)
+
+	for i := range count {
+		go func() { done <- exchange(path, tag, fmt.Sprintf("%s %d", name, i)) }()
+	}
+
+	var err error
+
+	for range count {
+		err = errors.Join(err, <-done)
+	}
+
+	return err
 }

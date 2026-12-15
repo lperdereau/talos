@@ -126,8 +126,14 @@ func powerClientWith(
 		return nil, errors.New("no console in this test")
 	}
 
-	machine.RegisterHypervisorServiceServer(server, hypervisord.NewService(st, zap.NewNop(), open,
-		append([]hypervisord.ServiceOption{hypervisord.WithDomainConnector(domains), hypervisord.WithPowerState(st), hypervisord.WithMigrationDirectory(shortTempDir(t))}, extra...)...))
+	options := append([]hypervisord.ServiceOption{
+		hypervisord.WithDomainConnector(domains),
+		hypervisord.WithPowerState(st),
+		hypervisord.WithMigrationDirectory(shortTempDir(t)),
+		hypervisord.WithMigratedDirectory(t.TempDir()),
+	}, extra...)
+
+	machine.RegisterHypervisorServiceServer(server, hypervisord.NewService(st, zap.NewNop(), open, options...))
 
 	done := make(chan error, 1)
 

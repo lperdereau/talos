@@ -320,8 +320,9 @@ func (ctrl *Controller) Run(ctx context.Context, drainer *runtime.Drainer) error
 			V1Alpha1Mode: ctrl.v1alpha1Runtime.State().Platform().Mode(),
 		},
 		&hypervisorctrls.VirtualMachineController{
-			V1Alpha1Mode: ctrl.v1alpha1Runtime.State().Platform().Mode(),
-			Open:         virtClient.DomainConnector().OpenLifecycle,
+			V1Alpha1Mode:      ctrl.v1alpha1Runtime.State().Platform().Mode(),
+			Open:              virtClient.DomainConnector().OpenLifecycle,
+			MigratedDirectory: constants.VirtualMachineMigratedDirectory,
 		},
 		&cri.CustomizationConfigController{},
 		cri.NewImageGCController("containerd", constants.SystemContainerdNamespace, nil),

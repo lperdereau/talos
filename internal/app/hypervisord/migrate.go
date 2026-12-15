@@ -79,6 +79,10 @@ func (s *Service) prepareIncoming(ctx context.Context, name, sourceAddress strin
 		return nil, err
 	}
 
+	if err = s.removeMarker(name); err != nil {
+		return nil, err
+	}
+
 	if err = s.writeOverride(ctx, name, hypervisor.VirtualMachinePowerOverrideSpec{PowerState: hypervisorhelpers.PowerStateIncoming.String()}); err != nil {
 		return nil, err
 	}
@@ -132,6 +136,10 @@ func migrateOptions(in *machine.VirtualMachineMigrateRequest, dir string) domain
 
 		BandwidthMiBPerSecond: in.GetBandwidthMibPerSecond(),
 		MaxDowntimeMs:         in.GetMaxDowntimeMs(),
+
+		DestinationXML: in.GetDestinationDomainXml(),
+		DisksURI:       "unix://" + filepath.Join(dir, disksSocket),
+		CopyPaths:      in.GetCopyDiskPaths(),
 	}
 }
 
@@ -274,37 +282,78 @@ func (s *Service) MigrateEnd(ctx context.Context, in *machine.VirtualMachineMigr
 
 	defer unlock()
 
-	remove, err := s.isMigrationOverride(ctx, name)
+	declared, err := s.declared(ctx, name)
 	if err != nil {
 		return nil, err
 	}
 
-	s.endIncoming(name)
-	removeMigrationDirectory(s.logger, dir)
-
-	if err = s.removeMigrationStatus(ctx, name); err != nil {
+	retiring, remove, err := s.checkEnd(ctx, name, in.GetRetiredVolumes(), declared)
+	if err != nil {
 		return nil, err
 	}
 
-	if remove {
-		if err = s.restoreOverride(ctx, name, nil); err != nil {
-			return nil, err
-		}
+	if err = s.endHere(ctx, name, dir, remove); err != nil {
+		return nil, err
 	}
 
-	return &machine.VirtualMachineMigrateEndResponse{}, nil
+	if declared {
+		return &machine.VirtualMachineMigrateEndResponse{}, nil
+	}
+
+	return s.retireEnded(name, retiring)
+}
+
+// checkEnd refuses what is not to be done while this host declares the virtual machine, before anything changes, and returns the
+// volumes to retire and whether the power override is the migration's to remove.
+func (s *Service) checkEnd(ctx context.Context, name string, volumes []*machine.VirtualMachineVolume, declared bool) ([]retiredVolume, bool, error) {
+	retiring, err := s.retiredVolumes(ctx, name, volumes)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if declared && len(retiring) > 0 {
+		return nil, false, status.Errorf(codes.FailedPrecondition, "virtual machine %q is still declared on this host: its volumes are not retired", name)
+	}
+
+	remove, err := s.isMigrationOverride(ctx, name, declared)
+
+	return retiring, remove, err
+}
+
+func (s *Service) endHere(ctx context.Context, name, dir string, remove bool) error {
+	s.endIncoming(name)
+	removeMigrationDirectory(s.logger, dir)
+
+	if err := s.removeMigrationStatus(ctx, name); err != nil {
+		return err
+	}
+
+	if remove {
+		return s.restoreOverride(ctx, name, nil)
+	}
+
+	return nil
+}
+
+// retireEnded removes the mark of a virtual machine which is not declared here any more, and retires its volumes.
+func (s *Service) retireEnded(name string, volumes []retiredVolume) (*machine.VirtualMachineMigrateEndResponse, error) {
+	if err := s.removeMarker(name); err != nil {
+		return nil, err
+	}
+
+	retired, err := s.retire(volumes)
+	if err != nil {
+		return nil, err
+	}
+
+	return &machine.VirtualMachineMigrateEndResponse{Retired: retired}, nil
 }
 
 // isMigrationOverride reports whether the override of a virtual machine is a migration's to remove,
 // and refuses the migrated one while the virtual machine is declared on this host.
-func (s *Service) isMigrationOverride(ctx context.Context, name string) (bool, error) {
+func (s *Service) isMigrationOverride(ctx context.Context, name string, declared bool) (bool, error) {
 	override, err := s.previousOverride(ctx, name)
 	if err != nil || override == nil {
-		return false, err
-	}
-
-	declared, err := s.declared(ctx, name)
-	if err != nil {
 		return false, err
 	}
 
@@ -363,7 +412,14 @@ func (s *Service) abortMigration(ctx context.Context, name string) error {
 // a failure reported by libvirt does not prove the guest stayed: only a domain still here is given
 // back to the controller, one which is gone keeps the migrated override so that this host does not
 // start it while it may be running on the destination.
-func (s *Service) cleanupFailedMigration(ctx context.Context, m *sourceMigration, identity domain.Domain, previous *hypervisor.VirtualMachinePowerOverride, cause error) error {
+func (s *Service) cleanupFailedMigration(
+	ctx context.Context,
+	m *sourceMigration,
+	identity domain.Domain,
+	destination netip.Addr,
+	previous *hypervisor.VirtualMachinePowerOverride,
+	cause error,
+) error {
 	if reason := m.abortReason(); reason != "" {
 		cause = fmt.Errorf("%s: %w", reason, cause)
 	}
@@ -374,7 +430,13 @@ func (s *Service) cleanupFailedMigration(ctx context.Context, m *sourceMigration
 	}
 
 	if !here {
-		return status.Errorf(codes.Unknown, "migrate virtual machine: %v; it is no longer on this host and may be running on the destination", cause)
+		message := fmt.Sprintf("migrate virtual machine: %v; it is no longer on this host and may be running on the destination", cause)
+
+		if err = s.markMigrated(identity.Name, destination); err != nil {
+			message += fmt.Sprintf("; it may start again here after a reboot: %v", err)
+		}
+
+		return status.Error(codes.Unknown, message)
 	}
 
 	return errors.Join(status.Errorf(codes.Aborted, "migrate virtual machine: %v", cause), s.restoreOverride(ctx, identity.Name, previous))

@@ -75,7 +75,8 @@ type HypervisorServiceClient interface {
 	// MigrateEnd is called.
 	MigrateIncoming(ctx context.Context, in *VirtualMachineMigrateIncomingRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateIncomingResponse, error)
 	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
-	// The disks stay where they are: they must be on storage both hosts mount.
+	// The disks which keep their path on the destination stay where they are: they must be on storage
+	// both hosts mount. The disks which have another path there are copied while the guest runs.
 	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
 	// certificate only, and presents the token to it.
 	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and
@@ -96,6 +97,13 @@ type HypervisorServiceClient interface {
 	// power override is kept while this host declares the virtual machine, and dropped once it does
 	// not. It fails with FailedPrecondition when the migrated override would be dropped while this
 	// host still declares the virtual machine, as that would start again a guest which has left.
+	// Once this host does not declare the virtual machine, it also drops the mark which keeps it from
+	// starting the guest again after a reboot, and renames the retired volumes: each one is renamed in
+	// the directory of its storage pool to its name followed by .retired- and the time, and never
+	// deleted nor overwritten. It fails with InvalidArgument for a volume name which is not a plain
+	// file name starting with the name of the virtual machine and two underscores, or a storage pool
+	// this host does not have, and with FailedPrecondition for any retired volume while this host
+	// declares the virtual machine. A volume which is not there is skipped.
 	// Ending a migration which is over, or never began, is not an error.
 	MigrateEnd(ctx context.Context, in *VirtualMachineMigrateEndRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateEndResponse, error)
 }
@@ -273,7 +281,8 @@ type HypervisorServiceServer interface {
 	// MigrateEnd is called.
 	MigrateIncoming(context.Context, *VirtualMachineMigrateIncomingRequest) (*VirtualMachineMigrateIncomingResponse, error)
 	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
-	// The disks stay where they are: they must be on storage both hosts mount.
+	// The disks which keep their path on the destination stay where they are: they must be on storage
+	// both hosts mount. The disks which have another path there are copied while the guest runs.
 	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
 	// certificate only, and presents the token to it.
 	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and
@@ -294,6 +303,13 @@ type HypervisorServiceServer interface {
 	// power override is kept while this host declares the virtual machine, and dropped once it does
 	// not. It fails with FailedPrecondition when the migrated override would be dropped while this
 	// host still declares the virtual machine, as that would start again a guest which has left.
+	// Once this host does not declare the virtual machine, it also drops the mark which keeps it from
+	// starting the guest again after a reboot, and renames the retired volumes: each one is renamed in
+	// the directory of its storage pool to its name followed by .retired- and the time, and never
+	// deleted nor overwritten. It fails with InvalidArgument for a volume name which is not a plain
+	// file name starting with the name of the virtual machine and two underscores, or a storage pool
+	// this host does not have, and with FailedPrecondition for any retired volume while this host
+	// declares the virtual machine. A volume which is not there is skipped.
 	// Ending a migration which is over, or never began, is not an error.
 	MigrateEnd(context.Context, *VirtualMachineMigrateEndRequest) (*VirtualMachineMigrateEndResponse, error)
 	mustEmbedUnimplementedHypervisorServiceServer()

@@ -7,6 +7,7 @@ package domain
 import (
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/digitalocean/go-libvirt"
 )
@@ -27,6 +28,15 @@ type MigrateOptions struct {
 	// MaxDowntimeMs is the longest the guest may be paused at the end, in milliseconds; zero keeps
 	// the default of libvirt.
 	MaxDowntimeMs uint64
+	// DestinationXML is the definition the destination renders for the domain. Its disks and seed may have other
+	// paths than the ones of the domain: the guest then arrives with them, and the disks which are writable are copied.
+	DestinationXML string
+	// DisksURI is the UNIX socket the source QEMU copies the disks to, such as unix:///run/libvirt/migration/vm1/nbd.sock:
+	// the destination QEMU listens on the same path.
+	DisksURI string
+	// CopyPaths lists the paths of disks to copy although they have the same path on the destination, which is
+	// the case of a local storage pool of the same name on both hosts.
+	CopyPaths []string
 }
 
 // ErrNoMigration is returned when there is no migration to abort.
@@ -34,8 +44,9 @@ var ErrNoMigration = errors.New("no migration is under way")
 
 // Migrate moves a claimed running domain, live, to another host's QEMU daemon.
 //
-// The disks are not copied: libvirt checks that they are on shared storage unless AllowUnsafe is
-// set. The domain is transient on both ends, so it is gone from this host once the migration completes.
+// The disks are not copied, unless a destination definition gives them another path: libvirt checks that
+// they are on shared storage unless AllowUnsafe is set. The domain is transient on both ends, so it is
+// gone from this host once the migration completes.
 func (c *client) Migrate(d Domain, opts MigrateOptions) error {
 	found, exists, err := c.owned(d)
 	if err != nil {
@@ -50,6 +61,13 @@ func (c *client) Migrate(d Domain, opts MigrateOptions) error {
 		{Field: libvirt.MigrateParamURI, Value: *libvirt.NewTypedParamValueString(opts.MigrationURI)},
 	}
 
+	destination, err := c.planDestination(found, d, opts)
+	if err != nil {
+		return err
+	}
+
+	params = append(params, destination.params...)
+
 	if opts.BandwidthMiBPerSecond != 0 {
 		params = append(params, libvirt.TypedParam{
 			Field: libvirt.MigrateParamBandwidth,
@@ -61,6 +79,8 @@ func (c *client) Migrate(d Domain, opts MigrateOptions) error {
 	if opts.AllowUnsafe {
 		flags |= libvirt.MigrateUnsafe
 	}
+
+	flags |= destination.flags
 
 	if opts.MaxDowntimeMs != 0 {
 		if err = c.rpc.DomainMigrateSetMaxDowntime(found, opts.MaxDowntimeMs, 0); err != nil {
@@ -100,13 +120,14 @@ func (c *client) AbortMigration(d Domain) error {
 }
 
 // Adoptable reports whether a domain this host has no claim on is the one it would start from
-// renderedXML: same name and UUID, transient, with the definition digest Start records.
+// renderedXML: same name and UUID, transient, with the definition digest Start records, and the
+// same file behind each disk, as the source writes the digest this host expects.
 func (c *client) Adoptable(d Domain, renderedXML string) (bool, error) {
 	if err := validateDomain(d); err != nil {
 		return false, err
 	}
 
-	_, desired, err := domainDefinition(d, renderedXML)
+	definition, desired, err := domainDefinition(d, renderedXML)
 	if err != nil {
 		return false, err
 	}
@@ -116,15 +137,34 @@ func (c *client) Adoptable(d Domain, renderedXML string) (bool, error) {
 		return false, err
 	}
 
-	current, err := c.definitionMetadata(found)
+	liveXML, err := c.rpc.DomainGetXMLDesc(found, 0)
+	if err != nil {
+		return false, err
+	}
+
+	current, err := definitionDigestsOf(found, liveXML)
 	if err != nil {
 		return false, err
 	}
 
 	persistent, err := c.rpc.DomainIsPersistent(found)
+	if err != nil || persistent != 0 || current.Full != desired.Full {
+		return false, err
+	}
+
+	return sameDiskFiles(liveXML, definition)
+}
+
+func sameDiskFiles(liveXML, definition string) (bool, error) {
+	live, err := diskFiles(liveXML)
 	if err != nil {
 		return false, err
 	}
 
-	return persistent == 0 && current.Full == desired.Full, nil
+	rendered, err := diskFiles(definition)
+	if err != nil {
+		return false, err
+	}
+
+	return maps.EqualFunc(live, rendered, func(a, b diskFile) bool { return a.path == b.path }), nil
 }

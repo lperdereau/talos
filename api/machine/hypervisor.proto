@@ -48,7 +48,8 @@ service HypervisorService {
   // MigrateEnd is called.
   rpc MigrateIncoming(VirtualMachineMigrateIncomingRequest) returns (VirtualMachineMigrateIncomingResponse);
   // Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
-  // The disks stay where they are: they must be on storage both hosts mount.
+  // The disks which keep their path on the destination stay where they are: they must be on storage
+  // both hosts mount. The disks which have another path there are copied while the guest runs.
   // The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
   // certificate only, and presents the token to it.
   // The migration belongs to this host, not to the call: it goes on when the caller goes away, and
@@ -69,6 +70,13 @@ service HypervisorService {
   // power override is kept while this host declares the virtual machine, and dropped once it does
   // not. It fails with FailedPrecondition when the migrated override would be dropped while this
   // host still declares the virtual machine, as that would start again a guest which has left.
+  // Once this host does not declare the virtual machine, it also drops the mark which keeps it from
+  // starting the guest again after a reboot, and renames the retired volumes: each one is renamed in
+  // the directory of its storage pool to its name followed by .retired- and the time, and never
+  // deleted nor overwritten. It fails with InvalidArgument for a volume name which is not a plain
+  // file name starting with the name of the virtual machine and two underscores, or a storage pool
+  // this host does not have, and with FailedPrecondition for any retired volume while this host
+  // declares the virtual machine. A volume which is not there is skipped.
   // Ending a migration which is over, or never began, is not an error.
   rpc MigrateEnd(VirtualMachineMigrateEndRequest) returns (VirtualMachineMigrateEndResponse);
 }
@@ -112,6 +120,13 @@ message VirtualMachineMigrateRequest {
   // Time after which this host aborts a migration which has not completed. Zero means 150 seconds per
   // GiB of data to transfer, memory and disks.
   google.protobuf.Duration completion_timeout = 10;
+  // Domain definition the destination renders for the virtual machine. When a disk or the cloud-init
+  // seed has another path there, the guest is migrated with it, and the disks which are not shared
+  // are copied. Empty keeps every path as it is.
+  string destination_domain_xml = 11;
+  // Paths on this host of the disks to copy, whatever their path on the destination: the two hosts
+  // may hold a local storage pool of the same name at the same path.
+  repeated string copy_disk_paths = 12;
 }
 
 message VirtualMachineMigrateAbortRequest {
@@ -121,12 +136,35 @@ message VirtualMachineMigrateAbortRequest {
 
 message VirtualMachineMigrateAbortResponse {}
 
+// VirtualMachineVolume names a volume of a storage pool: a file in the directory of the pool.
+message VirtualMachineVolume {
+  // Name of the storage pool.
+  string pool = 1;
+  // Name of the file in the directory of the pool.
+  string name = 2;
+}
+
 message VirtualMachineMigrateEndRequest {
   // Name of the virtual machine whose migration ends.
   string name = 1;
+  // Volumes to retire, once this host does not declare the virtual machine any more.
+  repeated VirtualMachineVolume retired_volumes = 2;
 }
 
-message VirtualMachineMigrateEndResponse {}
+// VirtualMachineRetiredVolume is a volume which was renamed.
+message VirtualMachineRetiredVolume {
+  // Name of the storage pool.
+  string pool = 1;
+  // Name of the volume before.
+  string name = 2;
+  // Name of the volume now.
+  string retired_name = 3;
+}
+
+message VirtualMachineMigrateEndResponse {
+  // Volumes which were renamed. A volume which was not there is not listed.
+  repeated VirtualMachineRetiredVolume retired = 1;
+}
 
 // VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migration transfers.
 message VirtualMachineMigrateDataProgress {
@@ -150,7 +188,7 @@ message VirtualMachineMigrateResponse {
   uint64 memory_pass = 3;
   // Memory the guest dirties, in bytes per second.
   uint64 memory_dirty_bytes_per_second = 4;
-  // Progress of the disks, which no migration copies yet.
+  // Progress of the disks which are copied.
   VirtualMachineMigrateDataProgress disks = 5;
   // Pause of the guest: the expected one while migrating.
   google.protobuf.Duration downtime = 6;

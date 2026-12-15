@@ -38,6 +38,9 @@ type hypervisorMigrateFlags struct {
 	abort                bool
 	progressTimeout      time.Duration
 	completionTimeout    time.Duration
+	targetStorage        []string
+	// timeoutSet says --timeout was given, so it is not extended for the disks to copy
+	timeoutSet bool
 
 	progress flags.PflagExtended[reporter.OutputMode]
 }
@@ -70,11 +73,30 @@ func (f hypervisorMigrateFlags) validate() error {
 		return f.validateAbort()
 	}
 
+	return f.validateMove()
+}
+
+func (f hypervisorMigrateFlags) validateMove() error {
 	if f.restart && f.liveOptions() {
 		return errors.New("--bwlimit, --max-downtime, --progress-timeout and --completion-timeout apply to a live move, not to --restart")
 	}
 
+	mapping, err := f.storageMapping()
+	if err != nil {
+		return err
+	}
+
+	if f.restart && !mapping.empty() {
+		return errCopyNeedsLiveMove
+	}
+
 	return nil
+}
+
+var errCopyNeedsLiveMove = errors.New("--target-storage needs a live move for now")
+
+func (f hypervisorMigrateFlags) storageMapping() (storageMapping, error) {
+	return parseTargetStorage(f.targetStorage)
 }
 
 func (f hypervisorMigrateFlags) liveOptions() bool {
@@ -98,6 +120,7 @@ func (f hypervisorMigrateFlags) validateAbort() error {
 		"--progress-timeout":        f.progressTimeout != 0,
 		"--completion-timeout":      f.completionTimeout != 0,
 		"--dry-run":                 f.dryRun,
+		"--target-storage":          len(f.targetStorage) != 0,
 	}
 
 	for _, name := range slices.Sorted(func(yield func(string) bool) {

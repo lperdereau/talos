@@ -613,6 +613,7 @@ func TestMigrateCallsTheDaemonWithTheSocketsOfTheTunnel(t *testing.T) {
 			require.Equal(t, domain.MigrateOptions{
 				DestinationURI: "qemu+unix:///system?socket=" + base + "/vm1/driver.sock",
 				MigrationURI:   "unix://" + base + "/vm1/qemu.sock",
+				DisksURI:       "unix://" + base + "/vm1/nbd.sock",
 				AllowUnsafe:    unsafe,
 			}, migrations.options)
 			require.Equal(t, "vm1", migrations.identity.Name)
@@ -824,6 +825,7 @@ func TestMigrateCarriesBandwidthAndDowntime(t *testing.T) {
 	require.Equal(t, domain.MigrateOptions{
 		DestinationURI:        "qemu+unix:///system?socket=" + base + "/vm1/driver.sock",
 		MigrationURI:          "unix://" + base + "/vm1/qemu.sock",
+		DisksURI:              "unix://" + base + "/vm1/nbd.sock",
 		BandwidthMiBPerSecond: 200,
 		MaxDowntimeMs:         150,
 	}, migrations.options)

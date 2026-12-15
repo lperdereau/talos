@@ -136,6 +136,8 @@ func (m *vmMigration) migrateWithProgress() error {
 		MaxDowntimeMs:          uint64(m.flags.maxDowntime / time.Millisecond),
 		ProgressTimeout:        durationpb.New(m.flags.progressTimeout),
 		CompletionTimeout:      durationpb.New(m.flags.completionTimeout),
+		DestinationDomainXml:   m.destinationXML,
+		CopyDiskPaths:          copyPaths(m.copies),
 	})
 	if err != nil {
 		return err
@@ -156,6 +158,16 @@ func (m *vmMigration) migrateWithProgress() error {
 		m.last = resp
 		progress.report(resp, time.Now())
 	}
+}
+
+func copyPaths(copies []diskCopy) []string {
+	paths := make([]string, 0, len(copies))
+
+	for _, c := range copies {
+		paths = append(paths, c.path)
+	}
+
+	return paths
 }
 
 func (m *vmMigration) reportCompletion() error {
@@ -183,12 +195,29 @@ func (m *vmMigration) reportCompletion() error {
 		m.reportf("%s", switchoverLine(outcome.Downtime))
 	}
 
-	switch {
-	case outcome != nil && outcome.Elapsed > 0:
-		m.reportf("%s", completedLine(outcome.Elapsed, outcome.Memory.Data.Processed+outcome.Disks.Processed))
-	case m.last != nil:
-		m.reportf("%s", completedLine(m.last.GetElapsed().AsDuration(), m.last.GetMemory().GetProcessed()+m.last.GetDisks().GetProcessed()))
+	if line := completionLine(outcome, m.last); line != "" {
+		m.reportf("%s", line)
 	}
 
 	return nil
+}
+
+// completionLine sums up a migration. The destination measures its duration and the memory it received; only the
+// source counts the disks, and a rate over disks and memory together would mean nothing.
+func completionLine(outcome *hypervisor.VirtualMachineMigrationStatusSpec, last *machine.VirtualMachineMigrateResponse) string {
+	if outcome == nil && last == nil {
+		return ""
+	}
+
+	elapsed, memory := last.GetElapsed().AsDuration(), last.GetMemory().GetProcessed()
+	if outcome != nil && outcome.Elapsed > 0 {
+		elapsed, memory = outcome.Elapsed, outcome.Memory.Data.Processed
+	}
+
+	disks := last.GetDisks().GetProcessed()
+	if disks == 0 {
+		return completedLine(elapsed, memory)
+	}
+
+	return fmt.Sprintf("migration completed in %s: disks %s, memory %s", elapsed.Round(100*time.Millisecond), size(disks), size(memory))
 }

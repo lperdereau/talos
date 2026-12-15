@@ -41,7 +41,9 @@ type migrationCall struct {
 	domain      string
 	destination string
 	params      map[string]string
-	flags       libvirt.DomainMigrateFlags
+	// disks are the values of the parameter which names a disk to copy, which a call may repeat
+	disks []string
+	flags libvirt.DomainMigrateFlags
 }
 
 // decodeMigration reads a DOMAIN_MIGRATE_PERFORM3_PARAMS call: the domain, the optional destination
@@ -80,6 +82,12 @@ func decodeMigration(payload []byte) (migrationCall, error) {
 
 		switch kind := readUint(); kind {
 		case typedParamString:
+			if field == libvirt.MigrateParamMigrateDisks {
+				call.disks = append(call.disks, readString())
+
+				continue
+			}
+
 			call.params[field] = readString()
 		case typedParamUllong:
 			call.params[field] = strconv.FormatUint(binary.BigEndian.Uint64(payload[:8]), 10)

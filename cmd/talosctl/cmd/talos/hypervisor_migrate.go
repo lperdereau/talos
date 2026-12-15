@@ -42,12 +42,19 @@ var hypervisorMigrateCmd = &cobra.Command{
 	Use:   "migrate <vm-name> --to <node>",
 	Short: "Move a virtual machine to another node",
 	Long: `Moves a virtual machine declared on the node given with --nodes to the node given with --to.
-Both nodes are given by name or by address. The disks of the virtual machine must be on storage both nodes mount.
+Both nodes are given by name or by address. The disks of the virtual machine must be on storage both nodes mount,
+unless --target-storage copies them to another storage pool of the destination while the guest runs.
 
 The move is checked first: the VirtualMachineConfig document must be on the source and not on the destination,
 the storage must be the same on both nodes, the host links of the virtual machine's interfaces must exist
 on the destination, and a virtual machine which uses the host CPU (host-passthrough) needs the same processors
 on both nodes. With --dry-run, nothing else is done.
+
+With --target-storage, each disk in a pool which is given is copied to the destination pool, and so is the cloud-init seed, which
+the destination builds again. The destination must have the pool ready, and must not hold the volume the disk will have there:
+a volume which is there is refused, never overwritten. The previous copies are renamed once the move is over, on the source after
+a move and on the destination after a move which is withdrawn: they are not deleted, and the command tells where they are.
+A copy needs a live move, and --timeout covers it.
 
 The destination is then prepared: the VirtualMachineConfig document is copied to its configuration, stopped
 and with the UUID of the domain on the source, and its disks and cloud-init seed are made ready without starting anything.
@@ -83,6 +90,8 @@ The same can be asked from another terminal with --abort, against the source nod
 			return err
 		}
 
+		hypervisorMigrateCmdFlags.timeoutSet = cmd.Flags().Changed("timeout")
+
 		return migrateVirtualMachine(ctx, c, source, args[0])
 	},
 }
@@ -98,7 +107,8 @@ type vmMigration struct {
 	source, destination         string
 	sourceAddr, destinationAddr netip.Addr
 
-	flags hypervisorMigrateFlags
+	flags   hypervisorMigrateFlags
+	mapping storageMapping
 
 	interrupted context.Context //nolint:containedctx
 
@@ -112,6 +122,10 @@ type vmMigration struct {
 	port    uint32
 	checks  []string
 	last    *machine.VirtualMachineMigrateResponse
+
+	// copies are the disks copied to another storage pool of the destination, and destinationXML is the definition it renders
+	copies         []diskCopy
+	destinationXML string
 
 	// the source node pins the certificate of the tunnel to the destination, and presents the token on it
 	certificate, token []byte
@@ -128,6 +142,8 @@ type migrationPlan struct {
 	stopped bool
 	// guestMoved says the guest left the source already: the move only has to be finished
 	guestMoved bool
+	// copies are the disks to copy to another storage pool of the destination
+	copies []diskCopy
 }
 
 func migrateVirtualMachine(ctx context.Context, c *client.Client, source, name string) error {
@@ -137,10 +153,16 @@ func migrateVirtualMachine(ctx context.Context, c *client.Client, source, name s
 		return err
 	}
 
+	mapping, err := flags.storageMapping()
+	if err != nil {
+		return err
+	}
+
 	timed, cancel := context.WithTimeout(ctx, flags.timeout)
 	defer cancel()
 
 	m := &vmMigration{
+		mapping:     mapping,
 		c:           c,
 		hypervisor:  c.HypervisorService(),
 		name:        name,
@@ -177,6 +199,10 @@ func migrateVirtualMachine(ctx context.Context, c *client.Client, source, name s
 		return nil
 	}
 
+	if !flags.timeoutSet && len(plan.copies) > 0 {
+		defer m.extendTimeout(copyAllowance(plan.copies))()
+	}
+
 	if plan.guestMoved {
 		return m.complete(plan)
 	}
@@ -184,8 +210,17 @@ func migrateVirtualMachine(ctx context.Context, c *client.Client, source, name s
 	return m.run(plan)
 }
 
+// extendTimeout gives the command the time to copy the disks, which --timeout covers, and returns the function which releases it.
+func (m *vmMigration) extendTimeout(allowance time.Duration) context.CancelFunc {
+	ctx, cancel := context.WithDeadline(m.interrupted, m.started.Add(m.flags.timeout+allowance))
+
+	m.ctx, m.srcCtx, m.dstCtx = ctx, client.WithNode(ctx, m.source), client.WithNode(ctx, m.destination)
+
+	return cancel
+}
+
 func (m *vmMigration) run(plan migrationPlan) error {
-	if err := m.prepare(plan.destination); err != nil {
+	if err := m.prepare(plan); err != nil {
 		return err
 	}
 
@@ -284,11 +319,15 @@ func (m *vmMigration) check() (migrationPlan, error) {
 
 	m.passed("declared on source only")
 
-	if err = sameStorage(m.srcCtx, m.dstCtx, m.c, m.name); err != nil {
+	stopped, err := m.checkStopped()
+	if err != nil {
 		return migrationPlan{}, err
 	}
 
-	m.passed("same storage")
+	copies, err := m.checkStorage()
+	if err != nil {
+		return migrationPlan{}, err
+	}
 
 	if err = m.checkHost(document); err != nil {
 		return migrationPlan{}, err
@@ -296,29 +335,89 @@ func (m *vmMigration) check() (migrationPlan, error) {
 
 	m.reportf("checks passed: %s", strings.Join(m.checks, ", "))
 
-	return m.plan(document)
+	return m.plan(document, stopped, copies)
 }
 
-func (m *vmMigration) plan(document []byte) (migrationPlan, error) {
+// checkStopped reports whether the virtual machine is stopped, which a copy of the disks does not support yet.
+func (m *vmMigration) checkStopped() (bool, error) {
 	stopped, err := observedStopped(m.srcCtx, m.c, m.name)
 	if err != nil {
-		return migrationPlan{}, err
+		return false, err
 	}
 
+	if stopped && !m.mapping.empty() {
+		return false, errCopyNeedsLiveMove
+	}
+
+	return stopped, nil
+}
+
+// checkStorage checks that the disks which stay are on the same storage on both nodes, and that the destination can receive the ones which are copied.
+func (m *vmMigration) checkStorage() ([]diskCopy, error) {
+	shared, err := sameStorage(m.srcCtx, m.dstCtx, m.c, m.name, m.mapping)
+	if err != nil {
+		return nil, err
+	}
+
+	if shared > 0 || m.mapping.empty() {
+		m.passed("same storage")
+	}
+
+	if m.mapping.empty() {
+		return nil, nil
+	}
+
+	return m.checkTargets()
+}
+
+// checkTargets checks that the destination can receive the disks the mapping sends to another storage pool.
+func (m *vmMigration) checkTargets() ([]diskCopy, error) {
+	disks, err := vmDisks(m.srcCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the disks on the source: %w", err)
+	}
+
+	seeds, err := vmSeeds(m.srcCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the cloud-init seeds on the source: %w", err)
+	}
+
+	targets, err := destinationPools(m.dstCtx, m.c, m.mapping, vmPools(disks, seeds))
+	if err != nil {
+		return nil, err
+	}
+
+	copies, err := plannedCopies(disks, m.mapping, targets)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = refuseHeldTargets(copies, func(path string) (bool, error) { return pathExists(m.dstCtx, m.c, path) }); err != nil {
+		return nil, err
+	}
+
+	if len(copies) > 0 {
+		m.passed(describeCopies(copies))
+	}
+
+	return copies, nil
+}
+
+func (m *vmMigration) plan(document []byte, stopped bool, copies []diskCopy) (migrationPlan, error) {
 	domainSpec, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](m.srcCtx, m.c.State(), m.name)
 	if err != nil {
 		return migrationPlan{}, fmt.Errorf("error reading the definition of %q on the source: %w", m.name, err)
 	}
 
-	destination, declared, err := destinationDocument(document, domainSpec.TypedSpec().UUID)
+	destination, declared, err := destinationDocument(document, domainSpec.TypedSpec().UUID, m.mapping)
 	if err != nil {
 		return migrationPlan{}, err
 	}
 
-	return migrationPlan{document: document, destination: destination, power: declared, stopped: stopped}, nil
+	return migrationPlan{document: document, destination: destination, power: declared, stopped: stopped, copies: copies}, nil
 }
 
-func destinationDocument(document []byte, domainUUID string) ([]byte, string, error) {
+func destinationDocument(document []byte, domainUUID string, mapping storageMapping) ([]byte, string, error) {
 	if err := hypervisorhelpers.ValidateUUID(domainUUID); err != nil {
 		return nil, "", fmt.Errorf("error reading the UUID of the domain on the source: %w", err)
 	}
@@ -337,12 +436,37 @@ func destinationDocument(document []byte, domainUUID string) ([]byte, string, er
 	fields["powerState"] = hypervisorhelpers.PowerStateStopped.String()
 	fields["uuid"] = domainUUID
 
+	mapPools(fields, mapping)
+
 	destination, err := yaml.Marshal(fields)
 	if err != nil {
 		return nil, "", fmt.Errorf("error encoding the virtual machine document: %w", err)
 	}
 
 	return destination, declared, nil
+}
+
+// mapPools gives the disks and the cloud-init seed of a document the pool the mapping sends theirs to.
+func mapPools(fields map[string]any, mapping storageMapping) {
+	remap := func(fields map[string]any) {
+		if pool, ok := fields["pool"].(string); ok {
+			if destination, mapped := mapping.destination(pool); mapped {
+				fields["pool"] = destination
+			}
+		}
+	}
+
+	disks, _ := fields["disks"].([]any)
+	for _, disk := range disks {
+		if fields, ok := disk.(map[string]any); ok {
+			remap(fields)
+		}
+	}
+
+	guest, _ := fields["guest"].(map[string]any)
+	if cloudInit, ok := guest["cloudInit"].(map[string]any); ok {
+		remap(cloudInit)
+	}
 }
 
 func (m *vmMigration) checkHost(document []byte) error {
@@ -361,7 +485,7 @@ func (m *vmMigration) checkHost(document []byte) error {
 	return nil
 }
 
-func (m *vmMigration) prepare(destination []byte) error {
+func (m *vmMigration) prepare(plan migrationPlan) error {
 	incoming, err := m.c.HypervisorService().MigrateIncoming(m.dstCtx, &machine.VirtualMachineMigrateIncomingRequest{
 		Name:          m.name,
 		SourceAddress: m.sourceAddr.String(),
@@ -380,11 +504,11 @@ func (m *vmMigration) prepare(destination []byte) error {
 		return m.abort(fmt.Errorf("error reading destination configuration: %w", err))
 	}
 
-	if err = patchMachineConfig(m.dstCtx, m.c, dstBody, destination); err != nil {
+	if err = patchMachineConfig(m.dstCtx, m.c, dstBody, plan.destination); err != nil {
 		return m.abort(fmt.Errorf("error declaring on destination: %w", err))
 	}
 
-	readyCtx, readyCancel := context.WithTimeout(m.dstCtx, destinationReadyTimeout)
+	readyCtx, readyCancel := context.WithTimeout(m.dstCtx, readyTimeout(plan.copies))
 
 	err = waitResource(readyCtx, m.c, m.name, func(spec *hypervisor.VirtualMachineDomainSpec) bool {
 		return spec.TypedSpec().PowerState == hypervisorhelpers.PowerStateIncoming.String() && spec.TypedSpec().DomainXML != ""
@@ -396,7 +520,7 @@ func (m *vmMigration) prepare(destination []byte) error {
 		return m.abort(fmt.Errorf("error waiting for the destination to be ready: %w%s", err, notReadyDisks(m.dstCtx, m.c, m.name)))
 	}
 
-	if err = sameDefinition(m.srcCtx, m.dstCtx, m.c, m.name); err != nil {
+	if err = m.checkReady(plan.copies); err != nil {
 		return m.abort(err)
 	}
 
@@ -416,22 +540,74 @@ func (m *vmMigration) abort(cause error) error {
 
 	ctx := client.WithNode(cleanup, m.destination)
 
-	// the document on the destination says stopped, so dropping the override cannot start anything
-	errs = append(errs, m.endMigration(ctx))
+	// read while the destination still declares the virtual machine
+	targets, err := m.copyTargets(client.WithNode(cleanup, m.source), ctx)
+	errs = append(errs, err)
 
-	if body, err := readMachineConfigBody(ctx, m.c); err != nil {
-		errs = append(errs, err)
-	} else if _, err = virtualMachineDocument(body, m.name); err == nil {
+	// the document on the destination says stopped, so dropping the override cannot start anything
+	_, err = m.endMigration(ctx, nil)
+	errs = append(errs, err)
+
+	body, err := readMachineConfigBody(ctx, m.c)
+	if err != nil {
+		return errors.Join(append(errs, err)...)
+	}
+
+	if _, err = virtualMachineDocument(body, m.name); err == nil {
 		errs = append(errs, patchMachineConfig(ctx, m.c, body, deleteVirtualMachineDocument(m.name)))
 	}
 
-	return errors.Join(errs...)
+	return errors.Join(append(errs, m.retireCopyTargets(ctx, targets))...)
 }
 
-func (m *vmMigration) endMigration(ctx context.Context) error {
-	_, err := m.c.HypervisorService().MigrateEnd(ctx, &machine.VirtualMachineMigrateEndRequest{Name: m.name})
+// copyTargets finds the volumes the destination holds for the disks it received a copy of.
+func (m *vmMigration) copyTargets(srcCtx, dstCtx context.Context) ([]diskCopy, error) {
+	source, err := vmDisks(srcCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the disks on the source: %w", err)
+	}
 
-	return err
+	destination, err := vmDisks(dstCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the disks on the destination: %w", err)
+	}
+
+	return copyTargets(source, destination, m.mapping), nil
+}
+
+// retireCopyTargets renames the incomplete copies on the destination, once it does not declare the virtual machine.
+func (m *vmMigration) retireCopyTargets(ctx context.Context, targets []diskCopy) error {
+	if len(targets) == 0 {
+		return nil
+	}
+
+	if err := waitGone[*hypervisor.VirtualMachineSpec](ctx, m.c, m.name); err != nil {
+		return fmt.Errorf("error waiting for the destination to remove the virtual machine: %w", err)
+	}
+
+	response, err := m.endMigration(ctx, retiredVolumes(targets, true))
+	if err != nil {
+		return fmt.Errorf("error retiring the incomplete copies on the destination: %w", err)
+	}
+
+	m.reportRetired(response, targets, m.destination, "the incomplete copy of disk %s stays on %s as %s", func(c diskCopy) string { return c.destinationPath })
+
+	return nil
+}
+
+// reportRetired says where the volumes which were renamed are.
+func (m *vmMigration) reportRetired(response *machine.VirtualMachineMigrateEndResponse, copies []diskCopy, node, format string, path func(diskCopy) string) {
+	for _, retired := range response.GetRetired() {
+		for _, c := range copies {
+			if retired.GetName() == filepath.Base(path(c)) {
+				m.reportf(format, c.name, node, filepath.Join(filepath.Dir(path(c)), retired.GetRetiredName()))
+			}
+		}
+	}
+}
+
+func (m *vmMigration) endMigration(ctx context.Context, retired []*machine.VirtualMachineVolume) (*machine.VirtualMachineMigrateEndResponse, error) {
+	return m.c.HypervisorService().MigrateEnd(ctx, &machine.VirtualMachineMigrateEndRequest{Name: m.name, RetiredVolumes: retired})
 }
 
 func (m *vmMigration) moveCold() error {
@@ -661,7 +837,7 @@ func (m *vmMigration) finish(power string, stopped bool) error {
 		}
 	}
 
-	if err := m.endMigration(m.dstCtx); err != nil {
+	if _, err := m.endMigration(m.dstCtx, nil); err != nil {
 		return fmt.Errorf("error ending the migration on destination: %w", err)
 	}
 
@@ -732,6 +908,12 @@ func (m *vmMigration) removeFromSource() error {
 		return fmt.Errorf("error reading source configuration: %w", err)
 	}
 
+	// read while the source still declares the virtual machine
+	copies, err := m.sourceCopies()
+	if err != nil {
+		return err
+	}
+
 	_, declared := declaredDocument(srcBody, m.name)
 
 	if declared {
@@ -744,15 +926,38 @@ func (m *vmMigration) removeFromSource() error {
 		return fmt.Errorf("error waiting for the source to remove the virtual machine: %w", err)
 	}
 
-	if err = m.endMigration(m.srcCtx); err != nil {
+	response, err := m.endMigration(m.srcCtx, retiredVolumes(copies, false))
+	if err != nil {
 		return fmt.Errorf("error ending the migration on source: %w", err)
 	}
+
+	m.reportRetired(response, copies, m.source, "the previous copy of disk %s stays on %s as %s", func(c diskCopy) string { return c.path })
 
 	if declared {
 		m.reportf("removed from the source configuration")
 	}
 
 	return nil
+}
+
+// sourceCopies returns the disks copied to the destination: the ones this command copied, or the ones the nodes say
+// are not the same file, when an earlier command did.
+func (m *vmMigration) sourceCopies() ([]diskCopy, error) {
+	if m.copies != nil {
+		return m.copies, nil
+	}
+
+	source, err := vmDisks(m.srcCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the disks on the source: %w", err)
+	}
+
+	destination, err := vmDisks(m.dstCtx, m.c, m.name)
+	if err != nil {
+		return nil, fmt.Errorf("error reading the disks on the destination: %w", err)
+	}
+
+	return copiedDisks(source, destination, m.mapping), nil
 }
 
 const (
@@ -876,53 +1081,61 @@ func notReadyDisks(ctx context.Context, c *client.Client, name string) string {
 	return out.String()
 }
 
-// sameStorage checks that the destination would run the virtual machine on the very storage the source does.
+// sameStorage checks that the destination would run the virtual machine on the very storage the source does, and returns how many pools it checked.
 //
-// Every storage pool the virtual machine uses must be mounted at the same path on both nodes, and every writable disk
-// must be the same file there: a destination with other storage under the pool name would provision a disk of its own.
-// Two nodes read the same owner identity, which Talos stamps on every writable disk file, only for the same file.
-func sameStorage(srcCtx, dstCtx context.Context, c *client.Client, name string) error {
-	disks, err := safe.StateListAll[*hypervisor.VirtualMachineDiskStatus](srcCtx, c.State())
+// Every storage pool the virtual machine uses, which the mapping does not send elsewhere, must be mounted at the same path on both nodes,
+// and every writable disk in it must be the same file there: a destination with other storage under the pool name would provision a disk
+// of its own. Two nodes read the same owner identity, which Talos stamps on every writable disk file, only for the same file.
+func sameStorage(srcCtx, dstCtx context.Context, c *client.Client, name string, mapping storageMapping) (int, error) {
+	disks, err := vmDisks(srcCtx, c, name)
 	if err != nil {
-		return fmt.Errorf("error listing the disks on the source: %w", err)
+		return 0, fmt.Errorf("error reading the disks on the source: %w", err)
 	}
 
-	seeds, err := safe.StateListAll[*hypervisor.CloudInitStatus](srcCtx, c.State())
+	seeds, err := vmSeeds(srcCtx, c, name)
 	if err != nil {
-		return fmt.Errorf("error listing the cloud-init seeds on the source: %w", err)
+		return 0, fmt.Errorf("error reading the cloud-init seeds on the source: %w", err)
 	}
 
-	for pool := range vmPools(disks, seeds, name) {
+	shared := 0
+
+	for pool := range vmPools(disks, seeds) {
+		if _, mapped := mapping.destination(pool); mapped {
+			continue
+		}
+
 		if err = samePoolMount(srcCtx, dstCtx, c, pool); err != nil {
-			return err
+			return 0, err
+		}
+
+		shared++
+	}
+
+	for _, disk := range disks {
+		if _, mapped := mapping.destination(disk.Pool); mapped || !writable(disk) {
+			continue
+		}
+
+		if err = sameDiskFile(srcCtx, dstCtx, c, &disk); err != nil {
+			return 0, err
 		}
 	}
 
-	for disk := range disks.All() {
-		spec := disk.TypedSpec()
-
-		if spec.VirtualMachine == name && !spec.ReadOnly && spec.Pool != "" {
-			if err = sameDiskFile(srcCtx, dstCtx, c, spec); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
+	return shared, nil
 }
 
-func vmPools(disks safe.List[*hypervisor.VirtualMachineDiskStatus], seeds safe.List[*hypervisor.CloudInitStatus], name string) map[string]struct{} {
+func vmPools(disks []hypervisor.VirtualMachineDiskStatusSpec, seeds []hypervisor.CloudInitStatusSpec) map[string]struct{} {
 	pools := map[string]struct{}{}
 
-	for disk := range disks.All() {
-		if disk.TypedSpec().VirtualMachine == name && disk.TypedSpec().Pool != "" {
-			pools[disk.TypedSpec().Pool] = struct{}{}
+	for _, disk := range disks {
+		if disk.Pool != "" {
+			pools[disk.Pool] = struct{}{}
 		}
 	}
 
-	for seed := range seeds.All() {
-		if seed.TypedSpec().VirtualMachine == name && seed.TypedSpec().Pool != "" {
-			pools[seed.TypedSpec().Pool] = struct{}{}
+	for _, seed := range seeds {
+		if seed.Pool != "" {
+			pools[seed.Pool] = struct{}{}
 		}
 	}
 
@@ -1014,21 +1227,53 @@ func diskOwner(ctx context.Context, c *client.Client, path string) (string, erro
 	}
 }
 
-// sameDefinition checks that the destination renders the definition the source runs, as it claims an arriving domain only if it is the one it would start itself.
-func sameDefinition(srcCtx, dstCtx context.Context, c *client.Client, name string) error {
-	source, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](srcCtx, c.State(), name)
+// checkReady checks what the destination provisioned once it is ready, as it claims an arriving domain only if it is the one it would start itself.
+//
+// The disks to copy must have the size and the format of the ones on the source, and the definition the destination renders must be
+// the one the source runs, but for the paths of the disks and the seed which are in another storage pool there.
+func (m *vmMigration) checkReady(planned []diskCopy) error {
+	sourceDisks, err := vmDisks(m.srcCtx, m.c, m.name)
+	if err != nil {
+		return fmt.Errorf("error reading the disks on the source: %w", err)
+	}
+
+	destinationDisks, err := vmDisks(m.dstCtx, m.c, m.name)
+	if err != nil {
+		return fmt.Errorf("error reading the disks on the destination: %w", err)
+	}
+
+	sourceSeeds, err := vmSeeds(m.srcCtx, m.c, m.name)
+	if err != nil {
+		return fmt.Errorf("error reading the cloud-init seeds on the source: %w", err)
+	}
+
+	destinationSeeds, err := vmSeeds(m.dstCtx, m.c, m.name)
+	if err != nil {
+		return fmt.Errorf("error reading the cloud-init seeds on the destination: %w", err)
+	}
+
+	if m.copies, err = provisionedCopies(planned, destinationDisks); err != nil {
+		return err
+	}
+
+	source, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](m.srcCtx, m.c.State(), m.name)
 	if err != nil {
 		return fmt.Errorf("error reading the definition on the source: %w", err)
 	}
 
-	destination, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](dstCtx, c.State(), name)
+	destination, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](m.dstCtx, m.c.State(), m.name)
 	if err != nil {
 		return fmt.Errorf("error reading the definition on the destination: %w", err)
 	}
 
-	if destination.TypedSpec().DomainXML != source.TypedSpec().DomainXML {
-		return fmt.Errorf("the destination renders another definition of the virtual machine than the source, so it would not take it over: %s",
-			firstDifference(source.TypedSpec().DomainXML, destination.TypedSpec().DomainXML))
+	pairs := pathPairs(sourceDisks, destinationDisks, sourceSeeds, destinationSeeds, m.mapping)
+
+	if difference := definitionDifference(source.TypedSpec().DomainXML, destination.TypedSpec().DomainXML, pairs); difference != "" {
+		return fmt.Errorf("the destination renders another definition of the virtual machine than the source, so it would not take it over: %s", difference)
+	}
+
+	if !m.mapping.empty() {
+		m.destinationXML = destination.TypedSpec().DomainXML
 	}
 
 	return nil
@@ -1169,7 +1414,11 @@ func init() {
 	flags.BoolVar(&hypervisorMigrateCmdFlags.restart, "restart", false, "power the guest off and start it again on the destination, instead of moving it live")
 	flags.BoolVar(&hypervisorMigrateCmdFlags.allowUnsafeDiskCache, "allow-unsafe-disk-cache", false,
 		"let libvirt migrate disks it does not consider safe to share (cache mode)")
-	flags.DurationVar(&hypervisorMigrateCmdFlags.timeout, "timeout", 10*time.Minute, "time allowed for the whole command")
+	flags.DurationVar(&hypervisorMigrateCmdFlags.timeout, "timeout", 10*time.Minute,
+		"time allowed for the whole command, the copy of the disks included (when not given, extended for each GiB of disk to copy)")
+	flags.StringArrayVar(&hypervisorMigrateCmdFlags.targetStorage, "target-storage", nil,
+		"storage pool of the destination to copy the disks to, while the guest runs: a pool for every pool of the virtual machine, "+
+			"or source-pool:destination-pool. Can be repeated. A pool which is not given is the same storage on both nodes")
 	flags.UintVar(&hypervisorMigrateCmdFlags.bwlimit, "bwlimit", 0, "limit the bandwidth of a live move, in MiB/s (0: no limit)")
 	flags.DurationVar(&hypervisorMigrateCmdFlags.maxDowntime, "max-downtime", 0,
 		"longest the guest may be paused at the end of a live move, such as 100ms (0: libvirt's default)")

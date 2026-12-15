@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	hypervisorctrl "github.com/siderolabs/talos/internal/app/machined/pkg/controllers/hypervisor"
 	"github.com/siderolabs/talos/internal/pkg/cloudinit"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/storage"
 )
@@ -32,6 +34,9 @@ func TestCloudInitISOSuite(t *testing.T) {
 	suite.Run(t, &CloudInitISOSuite{ctest.DefaultSuite{
 		Timeout: 30 * time.Second,
 		AfterSetup: func(s *ctest.DefaultSuite) {
+			system := hardware.NewSystemInformation(hardware.SystemInformationID)
+			system.TypedSpec().UUID = machineUUID
+			s.Create(system)
 			s.Require().NoError(s.Runtime().RegisterController(&hypervisorctrl.CloudInitISOController{}))
 		},
 	}})
@@ -204,31 +209,163 @@ func (s *CloudInitISOSuite) TestChangedSeedRetiresOnlyAfterConsumerDetaches() {
 	})
 }
 
-func (s *CloudInitISOSuite) TestRefusesUnownedSeedPublicationAndCleanup() {
+func (s *CloudInitISOSuite) TestRefusesForeignSeedPublicationAndLeavesItAtCleanup() {
 	pool, _ := s.pool()
 	seed := hypervisor.NewCloudInitSpec(hypervisor.NamespaceName, "guest")
 	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
 	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
 	path := filepath.Join(pool.TypedSpec().TargetPath, seedName(id))
-	// Even identical valid ISO bytes do not prove ownership.
-	s.Require().NoError(cloudinit.WriteISO(s.Ctx(), path, cloudinit.Seed{UserData: "seed"}))
-	before, err := os.ReadFile(path)
-	s.Require().NoError(err)
+	// Only a regular file can be another host's seed: anything else holding the name is foreign.
+	s.Require().NoError(os.Symlink("/nonexistent", path))
 	s.Create(seed)
 	ctest.AssertResource(s, id, func(status *hypervisor.CloudInitStatus, a *assert.Assertions) {
 		a.Equal(hypervisor.CloudInitPhaseNotReady, status.TypedSpec().Phase)
 		a.Contains(status.TypedSpec().Error, "refusing foreign cloud-init ISO collision")
 	})
 	s.Destroy(seed)
+	// A name this host holds no witness to is left alone, not deleted and not an obstacle.
+	ctest.AssertNoResource[*hypervisor.CloudInitStatus](s, id)
+
+	target, err := os.Readlink(path)
+	s.Require().NoError(err)
+	s.Equal("/nonexistent", target)
+}
+
+func ownersOf(pool *storage.StoragePoolStatus, host string) string {
+	return filepath.Join(pool.TypedSpec().TargetPath, ".cloud-init-owners", host)
+}
+
+func linkCount(s *CloudInitISOSuite, path string) uint64 {
+	s.T().Helper()
+
+	info, err := os.Lstat(path)
+	s.Require().NoError(err)
+
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	s.Require().True(ok)
+
+	return stat.Nlink
+}
+
+func (s *CloudInitISOSuite) TestPublishLinksTheWitnessOfThisHost() {
+	pool, _ := s.pool()
+	seed := hypervisor.NewCloudInitSpec(hypervisor.NamespaceName, "guest")
+	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
+	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
+	s.Create(seed)
 	ctest.AssertResource(s, id, func(status *hypervisor.CloudInitStatus, a *assert.Assertions) {
-		a.Equal(resource.PhaseTearingDown, status.Metadata().Phase())
+		a.Equal(hypervisor.CloudInitPhaseReady, status.TypedSpec().Phase)
 	})
 
-	after, err := os.ReadFile(path)
+	published := filepath.Join(pool.TypedSpec().TargetPath, seedName(id))
+	witness := filepath.Join(ownersOf(pool, machineUUID), seedName(id))
+
+	publishedInfo, err := os.Stat(published)
+	s.Require().NoError(err)
+	witnessInfo, err := os.Stat(witness)
+	s.Require().NoError(err)
+	s.True(os.SameFile(publishedInfo, witnessInfo))
+	s.Equal(uint64(2), linkCount(s, published))
+	s.NoFileExists(filepath.Join(pool.TypedSpec().TargetPath, ".cloud-init-owners", seedName(id)), "no witness at the shared level")
+}
+
+// anotherHostPublishes lays down a seed and the witness of a second host of the pool.
+func (s *CloudInitISOSuite) anotherHostPublishes(pool *storage.StoragePoolStatus, host, name string) (published, witness string) {
+	s.T().Helper()
+
+	published = filepath.Join(pool.TypedSpec().TargetPath, name)
+	s.Require().NoError(cloudinit.WriteISO(s.Ctx(), published, cloudinit.Seed{UserData: "seed"}))
+	s.Require().NoError(os.MkdirAll(ownersOf(pool, host), 0o700))
+
+	witness = filepath.Join(ownersOf(pool, host), name)
+	s.Require().NoError(os.Link(published, witness))
+
+	return published, witness
+}
+
+const otherHostUUID = "26796c2a-5a31-4ee7-8a59-84ad587d1993"
+
+func (s *CloudInitISOSuite) TestSecondHostSharesAnExistingSeed() {
+	pool, _ := s.pool()
+	seed := hypervisor.NewCloudInitSpec(hypervisor.NamespaceName, "guest")
+	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
+	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
+	published, otherWitness := s.anotherHostPublishes(pool, otherHostUUID, seedName(id))
+	before, err := os.ReadFile(published)
+	s.Require().NoError(err)
+	s.Equal(uint64(2), linkCount(s, published))
+
+	s.Create(seed)
+	ctest.AssertResource(s, id, func(status *hypervisor.CloudInitStatus, a *assert.Assertions) {
+		a.Equal(hypervisor.CloudInitPhaseReady, status.TypedSpec().Phase)
+	})
+
+	witness := filepath.Join(ownersOf(pool, machineUUID), seedName(id))
+
+	s.Equal(uint64(3), linkCount(s, published), "the seed is shared, not rewritten")
+
+	publishedInfo, err := os.Stat(published)
+	s.Require().NoError(err)
+
+	for _, link := range []string{witness, otherWitness} {
+		info, statErr := os.Stat(link)
+		s.Require().NoError(statErr)
+		s.True(os.SameFile(publishedInfo, info), link)
+	}
+
+	after, err := os.ReadFile(published)
 	s.Require().NoError(err)
 	s.Equal(before, after)
-	s.Require().NoError(os.Remove(path))
+}
+
+func (s *CloudInitISOSuite) TestRetiringHostKeepsASeedAnotherHostStillLinks() {
+	pool, _ := s.pool()
+	seed := hypervisor.NewCloudInitSpec(hypervisor.NamespaceName, "guest")
+	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
+	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
+	published, otherWitness := s.anotherHostPublishes(pool, otherHostUUID, seedName(id))
+
+	s.Create(seed)
+	ctest.AssertResource(s, id, func(status *hypervisor.CloudInitStatus, a *assert.Assertions) {
+		a.Equal(hypervisor.CloudInitPhaseReady, status.TypedSpec().Phase)
+	})
+	s.Equal(uint64(3), linkCount(s, published))
+
+	s.Destroy(seed)
 	ctest.AssertNoResource[*hypervisor.CloudInitStatus](s, id)
+
+	s.FileExists(published, "the other host still uses the seed")
+	s.NoFileExists(filepath.Join(ownersOf(pool, machineUUID), seedName(id)), "this host's witness goes")
+	s.Equal(uint64(2), linkCount(s, published), "only the name and the other witness remain")
+
+	publishedInfo, err := os.Stat(published)
+	s.Require().NoError(err)
+	otherInfo, err := os.Stat(otherWitness)
+	s.Require().NoError(err)
+	s.True(os.SameFile(publishedInfo, otherInfo))
+}
+
+func (s *CloudInitISOSuite) TestLastHostRetiringRemovesTheSeed() {
+	pool, _ := s.pool()
+	seed := hypervisor.NewCloudInitSpec(hypervisor.NamespaceName, "guest")
+	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
+	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
+	published, otherWitness := s.anotherHostPublishes(pool, otherHostUUID, seedName(id))
+
+	s.Create(seed)
+	ctest.AssertResource(s, id, func(status *hypervisor.CloudInitStatus, a *assert.Assertions) {
+		a.Equal(hypervisor.CloudInitPhaseReady, status.TypedSpec().Phase)
+	})
+	s.Equal(uint64(3), linkCount(s, published))
+
+	// the other host retires first, which leaves this one the last to use the seed
+	s.Require().NoError(os.Remove(otherWitness))
+	s.Equal(uint64(2), linkCount(s, published))
+
+	s.Destroy(seed)
+	ctest.AssertNoResource[*hypervisor.CloudInitStatus](s, id)
+	s.NoFileExists(published)
+	s.NoFileExists(filepath.Join(ownersOf(pool, machineUUID), seedName(id)))
 }
 
 func (s *CloudInitISOSuite) TestRetiresSeedBeforePoolRetarget() {
@@ -355,8 +492,8 @@ func (s *CloudInitISOSuite) TestRecoversInterruptedOwnedPublication() {
 	*seed.TypedSpec() = hypervisor.CloudInitSpecSpec{Pool: "pool-a", UserData: "seed"}
 	id := hypervisor.CloudInitStatusID("guest", *seed.TypedSpec())
 	name := seedName(id)
-	ownerDir := filepath.Join(pool.TypedSpec().TargetPath, ".cloud-init-owners")
-	s.Require().NoError(os.Mkdir(ownerDir, 0o700))
+	ownerDir := filepath.Join(pool.TypedSpec().TargetPath, ".cloud-init-owners", machineUUID)
+	s.Require().NoError(os.MkdirAll(ownerDir, 0o700))
 	s.Require().NoError(cloudinit.WriteISO(s.Ctx(), filepath.Join(ownerDir, name), cloudinit.Seed{UserData: "seed"}))
 
 	status := hypervisor.NewCloudInitStatus(hypervisor.NamespaceName, id)

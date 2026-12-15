@@ -89,6 +89,7 @@ require (
 	github.com/hashicorp/go-multierror v1.1.1
 	github.com/insomniacslk/dhcp v0.0.0-20261014062924-c6bb46ad3f3a
 	github.com/jeromer/syslogparser v1.1.0
+	github.com/jonboulle/clockwork v0.5.0
 	github.com/jsimonetti/rtnetlink/v2 v2.3.1-0.20261201114230-2a87fb8014a4
 	github.com/jxskiss/base62 v1.1.0
 	github.com/klauspost/compress v1.20.5
@@ -355,7 +356,6 @@ require (
 	github.com/jedisct1/go-minisign v0.0.0-20260527172527-a09352b57a22 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/jonboulle/clockwork v0.5.0 // indirect
 	github.com/josharian/native v1.2.0 // indirect
 	github.com/json-iterator/go v1.1.12 // indirect
 	github.com/k-sone/critbitgo v1.4.0 // indirect

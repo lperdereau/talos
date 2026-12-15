@@ -84,6 +84,8 @@ enum HypervisorhelpersPowerState {
   POWER_STATE_RUNNING = 1;
   POWER_STATE_STOPPED = 2;
   POWER_STATE_SUSPENDED = 3;
+  POWER_STATE_INCOMING = 4;
+  POWER_STATE_MIGRATED = 5;
 }
 
 // HypervisorhelpersVirtualMachineDiskBus is the controller a disk is attached to.
@@ -154,6 +156,7 @@ enum HypervisorhelpersVirtualMachineStage {
   VIRTUAL_MACHINE_STAGE_PENDING = 1;
   VIRTUAL_MACHINE_STAGE_READY = 2;
   VIRTUAL_MACHINE_STAGE_ERROR = 3;
+  VIRTUAL_MACHINE_STAGE_MIGRATING = 4;
 }
 
 // HypervisorhelpersVirtualMachineFirmwareType is the firmware a virtual machine boots.
@@ -167,6 +170,23 @@ enum HypervisorhelpersVirtualMachineFirmwareType {
 enum HypervisorhelpersVirtualMachineInterfaceAttachment {
   VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_MACVTAP = 0;
   VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_BRIDGE = 1;
+}
+
+// HypervisorhelpersVirtualMachineMigrationRole is the side of a migration a host is on.
+enum HypervisorhelpersVirtualMachineMigrationRole {
+  VIRTUAL_MACHINE_MIGRATION_ROLE_UNKNOWN = 0;
+  VIRTUAL_MACHINE_MIGRATION_ROLE_SOURCE = 1;
+  VIRTUAL_MACHINE_MIGRATION_ROLE_DESTINATION = 2;
+}
+
+// HypervisorhelpersVirtualMachineMigrationPhase is how far a migration has gone on a host.
+enum HypervisorhelpersVirtualMachineMigrationPhase {
+  VIRTUAL_MACHINE_MIGRATION_PHASE_UNKNOWN = 0;
+  VIRTUAL_MACHINE_MIGRATION_PHASE_PREPARING = 1;
+  VIRTUAL_MACHINE_MIGRATION_PHASE_MIGRATING = 2;
+  VIRTUAL_MACHINE_MIGRATION_PHASE_COMPLETED = 3;
+  VIRTUAL_MACHINE_MIGRATION_PHASE_FAILED = 4;
+  VIRTUAL_MACHINE_MIGRATION_PHASE_ABORTED = 5;
 }
 
 // HypervisorhelpersVirtualMachineNUMAMode is how guest memory is bound to the host NUMA nodes it is placed on.

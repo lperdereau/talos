@@ -470,6 +470,10 @@ func TestConsoleLiveValidationRPCStatus(t *testing.T) {
 			vm.TypedSpec().PowerState = "running"
 			require.NoError(t, st.Create(t.Context(), vm))
 
+			definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, d.Name)
+			definition.TypedSpec().UUID = d.UUID.String()
+			require.NoError(t, st.Create(t.Context(), definition))
+
 			listener := bufconn.Listen(1024 * 1024)
 			server := grpc.NewServer()
 			machine.RegisterHypervisorServiceServer(server, hypervisord.NewService(st, zap.NewNop(), connector.OpenConsole))
@@ -606,6 +610,10 @@ func TestConsoleImmediatePostHandshakeDisconnectReleasesServiceSlot(t *testing.T
 	vm.TypedSpec().Console.Serial = true
 	vm.TypedSpec().PowerState = "running"
 	require.NoError(t, st.Create(t.Context(), vm))
+
+	definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, d.Name)
+	definition.TypedSpec().UUID = d.UUID.String()
+	require.NoError(t, st.Create(t.Context(), definition))
 
 	listener := bufconn.Listen(1024 * 1024)
 	server := grpc.NewServer()
@@ -949,6 +957,10 @@ func testMalformedHandshakeReleasesServiceSlot(t *testing.T, mode string) {
 	vm.TypedSpec().Console.Serial = true
 	vm.TypedSpec().PowerState = "running"
 	require.NoError(t, st.Create(t.Context(), vm))
+
+	definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, d.Name)
+	definition.TypedSpec().UUID = d.UUID.String()
+	require.NoError(t, st.Create(t.Context(), definition))
 
 	listener := bufconn.Listen(1024 * 1024)
 	server := grpc.NewServer()

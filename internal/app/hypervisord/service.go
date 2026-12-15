@@ -10,12 +10,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"sync"
+	"time"
 
 	"github.com/cosi-project/runtime/pkg/resource"
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/digitalocean/go-libvirt"
+	"github.com/google/uuid"
+	"github.com/jonboulle/clockwork"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -44,6 +48,95 @@ type Service struct {
 	power           state.State
 	powerMu         sync.Mutex
 	logger          *zap.Logger
+
+	// locks serialize the operations on one virtual machine
+	locksMu sync.Mutex
+	locks   map[string]*virtualMachineLock
+
+	migrations func(context.Context) (domain.Client, error)
+	dialDaemon func(context.Context) (net.Conn, error)
+	// migrating is not guarded by the lock of the virtual machine, so that MigrateAbort can read it
+	migratingMu sync.Mutex
+	migrating   map[string]*sourceMigration
+	statusesMu  sync.Mutex
+	statuses    map[string]*migrationStatus
+	incomingMu  sync.Mutex
+	incoming    map[string]*migrationWindow
+	relayed     map[string]map[net.Conn]struct{}
+
+	migrationBase  string
+	incomingWindow time.Duration
+	clock          clockwork.Clock
+}
+
+type virtualMachineLock struct {
+	held chan struct{}
+	refs int
+}
+
+func (s *Service) lockVirtualMachine(ctx context.Context, name string) (func(), error) {
+	s.locksMu.Lock()
+
+	lock, ok := s.locks[name]
+	if !ok {
+		lock = &virtualMachineLock{held: make(chan struct{}, 1)}
+		s.locks[name] = lock
+	}
+
+	lock.refs++
+
+	s.locksMu.Unlock()
+
+	release := func() {
+		s.locksMu.Lock()
+		defer s.locksMu.Unlock()
+
+		if lock.refs--; lock.refs == 0 {
+			delete(s.locks, name)
+		}
+	}
+
+	select {
+	case lock.held <- struct{}{}:
+		return func() {
+			<-lock.held
+
+			release()
+		}, nil
+	case <-ctx.Done():
+		release()
+
+		return nil, status.FromContextError(ctx.Err()).Err()
+	}
+}
+
+// WithMigrationConnector enables live migration: open is the session of a migration, and dial reaches the QEMU daemon.
+func WithMigrationConnector(open func(context.Context) (domain.Client, error), dial func(context.Context) (net.Conn, error)) ServiceOption {
+	return func(s *Service) {
+		s.migrations = open
+		s.dialDaemon = dial
+	}
+}
+
+// WithIncomingWindow sets how long a host prepared for a migration keeps its port open.
+func WithIncomingWindow(window time.Duration) ServiceOption {
+	return func(s *Service) {
+		s.incomingWindow = window
+	}
+}
+
+// WithMigrationClock sets the clock a migration is timed with.
+func WithMigrationClock(clock clockwork.Clock) ServiceOption {
+	return func(s *Service) {
+		s.clock = clock
+	}
+}
+
+// WithMigrationDirectory sets the directory holding the sockets of the migrations.
+func WithMigrationDirectory(base string) ServiceOption {
+	return func(s *Service) {
+		s.migrationBase = base
+	}
 }
 
 // ServiceOption configures optional hypervisor service capabilities.
@@ -83,6 +176,14 @@ func NewService(resources state.State, logger *zap.Logger, open func(context.Con
 		open:            open,
 		attached:        make(map[string]struct{}),
 		vncAttached:     make(map[string]struct{}),
+		locks:           make(map[string]*virtualMachineLock),
+		migrating:       make(map[string]*sourceMigration),
+		statuses:        make(map[string]*migrationStatus),
+		clock:           clockwork.NewRealClock(),
+		incoming:        make(map[string]*migrationWindow),
+		migrationBase:   defaultMigrationBase,
+		incomingWindow:  defaultIncomingWindow,
+		relayed:         make(map[string]map[net.Conn]struct{}),
 		logger:          logger,
 		screenshotTurns: newScreenshotLimiter(maxConcurrentScreenshots(), maxQueuedScreenshots, screenshotTurnTimeout),
 	}
@@ -194,13 +295,27 @@ func (s *Service) attachmentIdentity(ctx context.Context, name string, enabled f
 		return domain.Domain{}, status.Error(codes.FailedPrecondition, "virtual machine attachment is not enabled and running")
 	}
 
-	machineUUID, err := readMachineUUID(ctx, s.resources)
-	if err != nil {
-		return domain.Domain{}, err
+	// Observed status may be stale or absent. The connector checks the live domain.
+	return domainIdentity(ctx, s.resources, name)
+}
+
+// domainIdentity returns the domain of a virtual machine as its domain spec publishes it.
+func domainIdentity(ctx context.Context, resources state.State, name string) (domain.Domain, error) {
+	definition, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](ctx, resources, name)
+	if state.IsNotFoundError(err) {
+		return domain.Domain{}, status.Error(codes.FailedPrecondition, "virtual machine domain has not been rendered yet")
 	}
 
-	// Observed status may be stale or absent. The connector checks the live domain.
-	return domain.Domain{Name: name, UUID: domain.UUID(machineUUID, name)}, nil
+	if err != nil {
+		return domain.Domain{}, fmt.Errorf("error reading virtual machine domain spec: %w", err)
+	}
+
+	id, err := uuid.Parse(definition.TypedSpec().UUID)
+	if err != nil || id == uuid.Nil {
+		return domain.Domain{}, status.Errorf(codes.FailedPrecondition, "virtual machine domain spec carries no valid UUID: %q", definition.TypedSpec().UUID)
+	}
+
+	return domain.Domain{Name: name, UUID: id}, nil
 }
 
 func (s *Service) acquire(name string) bool {

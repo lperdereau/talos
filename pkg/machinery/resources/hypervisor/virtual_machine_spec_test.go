@@ -30,6 +30,7 @@ func TestVirtualMachineSpecRoundTrip(t *testing.T) {
 			Slice:       "database",
 		},
 		PowerState: "suspended",
+		UUID:       "c737f778-82a1-48dd-990b-67901031bcc5",
 		Firmware:   hypervisor.VirtualMachineFirmwareSpec{Type: "uefi", SecureBoot: true},
 		Console:    hypervisor.VirtualMachineConsoleSpec{Serial: true, VNC: true},
 		Video:      hypervisor.VirtualMachineVideoSpec{Model: "bochs", VRAMMiB: 32},
@@ -73,6 +74,7 @@ func TestVirtualMachineSpecRoundTrip(t *testing.T) {
 	assert.Equal(t, res.TypedSpec().Memory.Size, spec.GetMemory().GetSize())
 	assert.Equal(t, res.TypedSpec().Memory.Ballooning.Enabled, spec.GetMemory().GetBallooning().GetEnabled())
 	assert.Equal(t, res.TypedSpec().PowerState, spec.GetPowerState())
+	assert.Equal(t, res.TypedSpec().UUID, spec.GetUuid())
 	assert.Equal(t, res.TypedSpec().Firmware.Type, spec.GetFirmware().GetType())
 	assert.Equal(t, res.TypedSpec().Firmware.SecureBoot, spec.GetFirmware().GetSecureBoot())
 	assert.Equal(t, res.TypedSpec().Console.Serial, spec.GetConsole().GetSerial())
@@ -168,6 +170,7 @@ guest:
 video:
     model: bochs
     vramMiB: 32
+uuid: c737f778-82a1-48dd-990b-67901031bcc5
 `, string(marshaled))
 
 	var yamlSpec hypervisor.VirtualMachineSpecSpec
@@ -183,6 +186,7 @@ func TestVirtualMachineDomainSpecRoundTrip(t *testing.T) {
 	res.TypedSpec().DomainXML = `<domain type="kvm"><name>guest</name></domain>`
 	res.TypedSpec().PowerState = "running"
 	res.TypedSpec().StopMode = "forced"
+	res.TypedSpec().UUID = "c737f778-82a1-48dd-990b-67901031bcc5"
 	res.TypedSpec().Disks = []string{"guest/system@0123456789ab", "guest/data@ba9876543210"}
 	encoded, err := protobuf.FromResource(res)
 	require.NoError(t, err)
@@ -195,6 +199,7 @@ func TestVirtualMachineDomainSpecRoundTrip(t *testing.T) {
 	assert.Equal(t, res.TypedSpec().DomainXML, spec.GetDomainXml())
 	assert.Equal(t, res.TypedSpec().PowerState, spec.GetPowerState())
 	assert.Equal(t, res.TypedSpec().Disks, spec.GetDisks())
+	assert.Equal(t, res.TypedSpec().UUID, spec.GetUuid())
 
 	decoded, err := protobuf.Unmarshal(wire)
 	require.NoError(t, err)

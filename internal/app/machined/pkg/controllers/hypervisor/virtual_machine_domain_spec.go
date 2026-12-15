@@ -30,6 +30,7 @@ import (
 	libvirtdomain "github.com/siderolabs/talos/internal/pkg/libvirt/domain"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/nethelpers"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/network"
 	runtimeres "github.com/siderolabs/talos/pkg/machinery/resources/runtime"
@@ -108,6 +109,12 @@ func (ctrl *VirtualMachineDomainSpecController) Inputs() []controller.Input {
 			Namespace: runtimeres.NamespaceName,
 			Type:      runtimeres.CPUPartitionStatusType,
 			ID:        optional.Some(runtimeres.CPUPartitionStatusID),
+			Kind:      controller.InputWeak,
+		},
+		{
+			Namespace: hardware.NamespaceName,
+			Type:      hardware.SystemInformationType,
+			ID:        optional.Some(hardware.SystemInformationID),
 			Kind:      controller.InputWeak,
 		},
 	}
@@ -202,6 +209,19 @@ func (ctrl *VirtualMachineDomainSpecController) reconcile(ctx context.Context, r
 		cleanup.Outputs[*hypervisor.VirtualMachineDomainSpec](ctx, r, "virtual machine domain spec", desired))...)
 }
 
+func resolveDomainUUID(ctx context.Context, r controller.Reader, name, declared string) (string, error) {
+	if declared != "" {
+		return declared, nil
+	}
+
+	machineUUID, err := getMachineUUID(ctx, r)
+	if err != nil {
+		return "", err
+	}
+
+	return libvirtdomain.UUID(machineUUID, name).String(), nil
+}
+
 func updateRenderedDomain(ctx context.Context, r controller.Reader, logger *zap.Logger, vm *hypervisor.VirtualMachineSpec,
 	override *hypervisor.VirtualMachinePowerOverride,
 	domain *hypervisor.VirtualMachineDomainSpec, links hostLinks, disks map[resource.ID]hypervisor.VirtualMachineDiskStatusSpec,
@@ -253,7 +273,13 @@ func updateRenderedDomain(ctx context.Context, r controller.Reader, logger *zap.
 		warnVideoOverride(logger, name, vm.TypedSpec().Video, rendered.Video)
 	}
 
+	identity, err := resolveDomainUUID(ctx, r, name, vm.TypedSpec().UUID)
+	if err != nil {
+		return err
+	}
+
 	*domain.TypedSpec() = hypervisor.VirtualMachineDomainSpecSpec{
+		UUID:               identity,
 		DomainXML:          rendered.DomainXML,
 		PowerState:         powerState,
 		Disks:              rendered.Disks,

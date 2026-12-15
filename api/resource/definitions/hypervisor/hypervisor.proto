@@ -6,6 +6,7 @@ option go_package = "github.com/siderolabs/talos/pkg/machinery/api/resource/defi
 option java_package = "dev.talos.api.resource.definitions.hypervisor";
 
 import "common/common.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 import "resource/definitions/enums/enums.proto";
 
@@ -190,6 +191,8 @@ message VirtualMachineDomainSpecSpec {
   string stop_mode = 6;
   // StopRequest identifies the immutable stop whose shutdown delivery is being tracked.
   string stop_request = 7;
+  // UUID is the identity of the domain: the declared one, or else derived from the host and the name.
+  string uuid = 8;
 }
 
 // VirtualMachineDomainStatusSpec describes a domain as observed in libvirt.
@@ -267,6 +270,51 @@ message VirtualMachineMemorySpec {
   VirtualMachineMemoryNUMASpec numa = 3;
 }
 
+// VirtualMachineMigrationDataSpec counts the bytes of one kind of data a migration transfers.
+message VirtualMachineMigrationDataSpec {
+  uint64 total = 1;
+  uint64 processed = 2;
+  uint64 remaining = 3;
+  uint64 bytes_per_second = 4;
+}
+
+// VirtualMachineMigrationMemorySpec counts the guest memory a migration transfers.
+message VirtualMachineMigrationMemorySpec {
+  VirtualMachineMigrationDataSpec data = 1;
+  // Pass is the pass over the memory, which starts again for the pages the guest dirtied.
+  uint64 pass = 2;
+  // DirtyBytesPerSecond is the memory the guest dirties.
+  uint64 dirty_bytes_per_second = 3;
+}
+
+// VirtualMachineMigrationStatusSpec describes a migration on the source or the destination host.
+message VirtualMachineMigrationStatusSpec {
+  // Role is the side of the migration this host is on.
+  talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole role = 1;
+  // Phase is how far the migration has gone on this host.
+  talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase phase = 2;
+  // Peer is the address of the other host.
+  common.NetIP peer = 3;
+  // Started is when the migration began on this host.
+  google.protobuf.Timestamp started = 4;
+  // Finished is when the migration ended on this host.
+  google.protobuf.Timestamp finished = 5;
+  // MaxDowntime is the longest pause of the guest the migration was asked for, zero for libvirt's default.
+  google.protobuf.Duration max_downtime = 6;
+  // BandwidthMiBPerSecond is the bandwidth limit of the migration, zero for none.
+  uint64 bandwidth_mi_b_per_second = 7;
+  // Memory is the progress of the guest memory.
+  VirtualMachineMigrationMemorySpec memory = 8;
+  // Disks is the progress of the disks, which no migration copies yet.
+  VirtualMachineMigrationDataSpec disks = 9;
+  // Downtime is the pause of the guest: the expected one while the migration runs on the source, the measured one on the destination once it completed.
+  google.protobuf.Duration downtime = 10;
+  // Elapsed is how long the migration lasted, or has lasted so far.
+  google.protobuf.Duration elapsed = 11;
+  // Error is why the migration failed or was aborted.
+  string error = 12;
+}
+
 // VirtualMachinePowerOverrideSpec describes the power state a virtual machine is driven towards.
 message VirtualMachinePowerOverrideSpec {
   // PowerState overrides the configured power state.
@@ -320,6 +368,8 @@ message VirtualMachineSpecSpec {
   VirtualMachineVideoSpec video = 10;
   // Profile names the guest hardware profile; empty selects the builtin host profile.
   string profile = 11;
+  // UUID is the UUID the configuration declares for the domain; empty when it declares none.
+  string uuid = 12;
 }
 
 // VirtualMachineStatusSpec describes observed power state and reconciliation stage.

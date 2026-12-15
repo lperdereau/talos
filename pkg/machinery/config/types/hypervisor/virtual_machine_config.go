@@ -77,6 +77,18 @@ type VirtualMachineConfigV1Alpha1 struct {
 	//     affect the next guest boot; custom names require a VirtualMachineProfileConfig.
 	ProfileConfig *string `yaml:"profile,omitempty"`
 	//   description: |
+	//     UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID.
+	//     It must be in lowercase canonical form, and not the nil UUID.
+	//
+	//     Optional; omission derives it from the host and the name. `talosctl hypervisor migrate` sets it
+	//     on the destination, so that a virtual machine keeps its UUID when it moves.
+	//
+	//     The UUID of a running virtual machine cannot be changed: the virtual machine is reported in error
+	//     and left untouched until the previous UUID is restored. Stop the virtual machine to change it.
+	//   examples:
+	//     - value: '"c737f778-82a1-48dd-990b-67901031bcc5"'
+	UUIDConfig string `yaml:"uuid,omitempty"`
+	//   description: |
 	//     Power state the virtual machine is driven towards.
 	//   values:
 	//     - running
@@ -363,6 +375,15 @@ func (c *VirtualMachineConfigV1Alpha1) Profile() optional.Optional[string] {
 	return optional.Some(*c.ProfileConfig)
 }
 
+// UUID implements config.VirtualMachineConfig interface.
+func (c *VirtualMachineConfigV1Alpha1) UUID() optional.Optional[string] {
+	if c.UUIDConfig == "" {
+		return optional.None[string]()
+	}
+
+	return optional.Some(c.UUIDConfig)
+}
+
 // CPU implements config.VirtualMachineConfig interface.
 func (c *VirtualMachineConfigV1Alpha1) CPU() config.VirtualMachineCPUConfig {
 	return &c.CPUConfig
@@ -500,6 +521,7 @@ func (c *VirtualMachineConfigV1Alpha1) Validate(validation.RuntimeMode, ...valid
 		}
 	}
 
+	validationErrors = errors.Join(validationErrors, c.ValidateUUID())
 	validationErrors = errors.Join(validationErrors, c.ValidatePowerState())
 	validationErrors = errors.Join(validationErrors, c.ValidateCPU())
 	validationErrors = errors.Join(validationErrors, c.ValidateMemory())
@@ -659,19 +681,33 @@ func (c *VirtualMachineConfigV1Alpha1) ValidateFirmware() error {
 	return c.FirmwareConfig.validate()
 }
 
+// ValidateUUID checks the UUID of the virtual machine, if it declares one.
+func (c *VirtualMachineConfigV1Alpha1) ValidateUUID() error {
+	if c.UUIDConfig == "" {
+		return nil
+	}
+
+	return hypervisorhelpers.ValidateUUID(c.UUIDConfig)
+}
+
 // ValidatePowerState checks the power state the virtual machine is driven towards.
-//
-// Unmarshalling rejects any name outside the enum, so the only cases left are a field that was
-// never set and a value built in Go rather than decoded.
 func (c *VirtualMachineConfigV1Alpha1) ValidatePowerState() error {
-	switch {
-	case c.PowerStateConfig == hypervisorhelpers.PowerStateUnknown:
+	if c.PowerStateConfig == hypervisorhelpers.PowerStateUnknown {
 		return errors.New("powerState is required")
-	case !c.PowerStateConfig.IsAPowerState():
+	}
+
+	if !slices.Contains(declarablePowerStates, c.PowerStateConfig) {
 		return fmt.Errorf("unsupported powerState %q", c.PowerStateConfig)
 	}
 
 	return nil
+}
+
+// declarablePowerStates leaves out incoming and migrated, which only a migration sets.
+var declarablePowerStates = []hypervisorhelpers.PowerState{
+	hypervisorhelpers.PowerStateRunning,
+	hypervisorhelpers.PowerStateStopped,
+	hypervisorhelpers.PowerStateSuspended,
 }
 
 // ValidateGuest checks the settings which apply inside the guest.

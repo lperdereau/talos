@@ -3,6 +3,8 @@ syntax = "proto3";
 package machine;
 
 import "common/common.proto";
+import "google/protobuf/duration.proto";
+import "resource/definitions/enums/enums.proto";
 
 option go_package = "github.com/siderolabs/talos/pkg/machinery/api/machine";
 option java_package = "dev.talos.api.machine";
@@ -35,6 +37,125 @@ service HypervisorService {
   // bounds its size, in which case it is scaled down to fit, keeping its aspect ratio.
   // An error after the first chunk aborts the stream, and the received data must be discarded.
   rpc Screenshot(VirtualMachineScreenshotRequest) returns (stream common.Data);
+  // MigrateIncoming prepares this host to receive a virtual machine from another host.
+  // It overrides the power state to incoming for the current host boot: the disks and the
+  // cloud-init seed are made ready, nothing is started, and a domain which arrives by migration is
+  // claimed. It also opens an ephemeral TCP port, for the source host only, which carries the
+  // migration in a TLS 1.3 tunnel with a key and a certificate made for this migration alone, and a
+  // random token. The tunnel reaches this host's QEMU daemon and the sockets of the incoming QEMU.
+  // The response returns the certificate and the token, which the caller gives to the source host
+  // in Migrate. The port closes after 15 minutes, which does not cut a migration under way, or when
+  // MigrateEnd is called.
+  rpc MigrateIncoming(VirtualMachineMigrateIncomingRequest) returns (VirtualMachineMigrateIncomingResponse);
+  // Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
+  // The disks stay where they are: they must be on storage both hosts mount.
+  // The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
+  // certificate only, and presents the token to it.
+  // The migration belongs to this host, not to the call: it goes on when the caller goes away, and
+  // the call reports its progress, about once a second. The call ends with the migration: with OK
+  // when it completed, with Aborted when it failed and the virtual machine stayed on this host, and
+  // with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists
+  // when the virtual machine is being migrated already.
+  // This host aborts the migration by itself when libvirt reports no migration job a minute after
+  // the call, when nothing is transferred for the progress timeout, or when it lasts longer than the
+  // completion timeout.
+  rpc Migrate(VirtualMachineMigrateRequest) returns (stream VirtualMachineMigrateResponse);
+  // MigrateAbort asks this host, the source of a migration under way, to abort it.
+  // The running Migrate call then fails, and the virtual machine stays on this host. It fails with
+  // FailedPrecondition when no migration of the virtual machine is under way.
+  rpc MigrateAbort(VirtualMachineMigrateAbortRequest) returns (VirtualMachineMigrateAbortResponse);
+  // MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the
+  // tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other
+  // power override is kept while this host declares the virtual machine, and dropped once it does
+  // not. It fails with FailedPrecondition when the migrated override would be dropped while this
+  // host still declares the virtual machine, as that would start again a guest which has left.
+  // Ending a migration which is over, or never began, is not an error.
+  rpc MigrateEnd(VirtualMachineMigrateEndRequest) returns (VirtualMachineMigrateEndResponse);
+}
+
+message VirtualMachineMigrateIncomingRequest {
+  // Name of the virtual machine.
+  string name = 1;
+  // Address of the source host, the only peer allowed on the opened port.
+  string source_address = 2;
+}
+
+message VirtualMachineMigrateIncomingResponse {
+  // TCP port of the tunnel the source host connects to.
+  uint32 port = 1;
+  // Certificate of the tunnel, DER encoded. The source host accepts this certificate only.
+  bytes certificate = 2;
+  // Secret the source host presents on every connection of the tunnel (32 random bytes).
+  bytes token = 3;
+}
+
+message VirtualMachineMigrateRequest {
+  // Name of the virtual machine, which must be running and ready.
+  string name = 1;
+  // Address of the destination host.
+  string destination_address = 2;
+  // Port returned by MigrateIncoming on the destination host.
+  uint32 destination_port = 3;
+  // Let libvirt migrate disks it does not consider safe on shared storage (cache mode).
+  bool allow_unsafe = 4;
+  // Bandwidth limit of the migration, in MiB/s. Zero means no limit.
+  uint64 bandwidth_mib_per_second = 5;
+  // Maximum time the guest may be paused at the end of the migration, in milliseconds.
+  // Zero keeps libvirt's default.
+  uint64 max_downtime_ms = 6;
+  // Certificate returned by MigrateIncoming on the destination host, DER encoded. Required.
+  bytes destination_certificate = 7;
+  // Token returned by MigrateIncoming on the destination host. Required.
+  bytes token = 8;
+  // Time without anything transferred after which this host aborts the migration. Zero means 150 seconds.
+  google.protobuf.Duration progress_timeout = 9;
+  // Time after which this host aborts a migration which has not completed. Zero means 150 seconds per
+  // GiB of data to transfer, memory and disks.
+  google.protobuf.Duration completion_timeout = 10;
+}
+
+message VirtualMachineMigrateAbortRequest {
+  // Name of the virtual machine whose migration is aborted.
+  string name = 1;
+}
+
+message VirtualMachineMigrateAbortResponse {}
+
+message VirtualMachineMigrateEndRequest {
+  // Name of the virtual machine whose migration ends.
+  string name = 1;
+}
+
+message VirtualMachineMigrateEndResponse {}
+
+// VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migration transfers.
+message VirtualMachineMigrateDataProgress {
+  // Bytes to transfer.
+  uint64 total = 1;
+  // Bytes transferred.
+  uint64 processed = 2;
+  // Bytes left to transfer.
+  uint64 remaining = 3;
+  // Rate of the transfer, in bytes per second.
+  uint64 bytes_per_second = 4;
+}
+
+// VirtualMachineMigrateResponse reports the progress of a migration on the source host.
+message VirtualMachineMigrateResponse {
+  // Phase of the migration on this host.
+  talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase phase = 1;
+  // Progress of the guest memory.
+  VirtualMachineMigrateDataProgress memory = 2;
+  // Pass over the guest memory, which starts again for the pages the guest dirtied.
+  uint64 memory_pass = 3;
+  // Memory the guest dirties, in bytes per second.
+  uint64 memory_dirty_bytes_per_second = 4;
+  // Progress of the disks, which no migration copies yet.
+  VirtualMachineMigrateDataProgress disks = 5;
+  // Pause of the guest: the expected one while migrating.
+  google.protobuf.Duration downtime = 6;
+  // Time the migration has lasted.
+  google.protobuf.Duration elapsed = 7;
 }
 
 message VirtualMachineScreenshotRequest {

@@ -108,6 +108,7 @@ import (
 	etcdresource "github.com/siderolabs/talos/pkg/machinery/resources/etcd"
 	filesres "github.com/siderolabs/talos/pkg/machinery/resources/files"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/network"
 	runtimeres "github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	timeresource "github.com/siderolabs/talos/pkg/machinery/resources/time"
@@ -182,6 +183,7 @@ func (s *Server) Register(obj *grpc.Server) {
 		// write power overrides, which no client may write for itself, and read the sensitive spec
 		// on behalf of operators. Console and VNC sessions keep reading through the filter.
 		hypervisord.WithPowerState(rawResourceState),
+		hypervisord.WithMigrationConnector(connector.OpenMigration, connector.DialDaemon),
 	))
 	machine.RegisterLifecycleServiceServer(obj, lifecycle.NewService(s.Controller.Runtime(), s.Logger, s.ConsoleLogger))
 	machine.RegisterContentLibraryServiceServer(obj, contentlibrary.NewService(rawResourceState, s.Logger))
@@ -1486,6 +1488,16 @@ func (s *Server) vmSerialLogPath(ctx context.Context, name string) (string, erro
 
 	resources := s.Controller.Runtime().State().V1Alpha2().Resources()
 
+	// the identity a domain spec publishes names the log of a virtual machine which declares a UUID
+	definition, err := safe.StateGetByID[*hypervisor.VirtualMachineDomainSpec](ctx, resources, name)
+	if err == nil && definition.TypedSpec().UUID != "" {
+		return filepath.Join(constants.LogMountPoint, fmt.Sprintf("vm-%s-serial0.log", definition.TypedSpec().UUID)), nil
+	}
+
+	if err != nil && !state.IsNotFoundError(err) {
+		return "", status.Errorf(codes.Internal, "error reading virtual machine domain spec: %v", err)
+	}
+
 	system, err := safe.StateGetByID[*hardware.SystemInformation](ctx, resources, hardware.SystemInformationID)
 	if err != nil {
 		return "", status.Errorf(codes.FailedPrecondition, "read machine identity: %v", err)
@@ -1496,8 +1508,8 @@ func (s *Server) vmSerialLogPath(ctx context.Context, name string) (string, erro
 		return "", status.Error(codes.FailedPrecondition, "invalid machine UUID")
 	}
 
-	// Resolve the log path independently of VM configuration or live libvirt state.
-	// Retained logs remain readable after a VM is no longer managed.
+	// Retained logs remain readable after a VM is no longer managed, under the identity derived from
+	// the host.
 	return filepath.Join(constants.LogMountPoint, fmt.Sprintf("vm-%s-serial0.log", domain.UUID(machineUUID, name))), nil
 }
 

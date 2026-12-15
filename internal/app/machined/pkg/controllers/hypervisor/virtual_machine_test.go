@@ -74,6 +74,8 @@ type domainClient struct {
 	attemptedRemove chan struct{}
 	listed          chan struct{}
 	checkStart      func() error
+	adoptable       map[string]bool
+	adoptions       map[string]int
 
 	// shutdowns and reboots count what was asked of each guest. Neither call changes the domain:
 	// the request is delivered rather than obeyed, and a guest which obeys is modeled by the test
@@ -272,6 +274,37 @@ func (c *domainClient) powerOff(name string) {
 	delete(c.texts, name)
 }
 
+func (c *domainClient) Adoptable(domain libvirtdomain.Domain, _ string) (bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.adoptions == nil {
+		c.adoptions = make(map[string]int)
+	}
+
+	c.adoptions[domain.Name]++
+
+	existing, present := c.domains[domain.Name]
+
+	return present && existing.UUID == domain.UUID && c.adoptable[domain.Name], nil
+}
+
+func (c *domainClient) Migrate(libvirtdomain.Domain, libvirtdomain.MigrateOptions) error {
+	panic("the controller does not migrate")
+}
+
+func (c *domainClient) AbortMigration(libvirtdomain.Domain) error {
+	panic("the controller does not migrate")
+}
+
+func (c *domainClient) JobStats(libvirtdomain.Domain) (libvirtdomain.JobStats, error) {
+	panic("the controller does not migrate")
+}
+
+func (c *domainClient) CompletedJobStats(libvirtdomain.Domain) (libvirtdomain.JobStats, error) {
+	panic("the controller does not migrate")
+}
+
 func (c *domainClient) Remove(domain libvirtdomain.Domain) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -300,6 +333,13 @@ func (c *domainClient) Remove(domain libvirtdomain.Domain) error {
 	return nil
 }
 
+func newDomainSpec(name string) *hypervisor.VirtualMachineDomainSpec {
+	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	spec.TypedSpec().UUID = libvirtdomain.UUID(uuid.MustParse(machineUUID), name).String()
+
+	return spec
+}
+
 type VirtualMachineDomainSuite struct {
 	ctest.DefaultSuite
 	client *domainClient
@@ -313,6 +353,7 @@ func (s *VirtualMachineDomainSuite) SetupTest() {
 		domains:         make(map[string]libvirtdomain.Domain),
 		texts:           make(map[string]string),
 		starts:          make(map[string]int),
+		adoptable:       make(map[string]bool),
 		shutdowns:       make(map[string]int),
 		reboots:         make(map[string]int),
 		changed:         make(chan struct{}, 1),
@@ -406,7 +447,7 @@ func (s *VirtualMachineDomainSuite) TestWaitsForLogVolume() {
 	s.Destroy(newVirtualMachineLogMount())
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "log-gated")
+	spec := newDomainSpec("log-gated")
 	spec.TypedSpec().DomainXML = `<domain><name>log-gated</name><devices><serial type="pty"/></devices></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -439,7 +480,7 @@ func (s *VirtualMachineDomainSuite) TestWaitsForLogVolume() {
 func (s *VirtualMachineDomainSuite) TestLogMountTeardownPreservesServiceShutdownOrdering() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "log-teardown")
+	spec := newDomainSpec("log-teardown")
 	spec.TypedSpec().DomainXML = `<domain><name>log-teardown</name><devices><serial type="pty"/></devices></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -452,7 +493,7 @@ func (s *VirtualMachineDomainSuite) TestLogMountTeardownPreservesServiceShutdown
 	s.Require().NoError(err)
 	s.Require().False(ready)
 
-	second := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "waiting")
+	second := newDomainSpec("waiting")
 	second.TypedSpec().DomainXML = `<domain><name>waiting</name><devices><serial type="pty"/></devices></domain>`
 	second.TypedSpec().PowerState = "running"
 	s.Create(second)
@@ -524,7 +565,7 @@ func (s *VirtualMachineDomainSuite) TestRejectsUnusableLogMount() {
 			})
 
 			name := "unusable-log-" + test.name
-			spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+			spec := newDomainSpec(name)
 			spec.TypedSpec().DomainXML = `<domain><name>` + name + `</name><devices><serial type="pty"/></devices></domain>`
 			spec.TypedSpec().PowerState = "running"
 			s.Create(spec)
@@ -543,7 +584,7 @@ func (s *VirtualMachineDomainSuite) TestRejectsUnusableLogMount() {
 func (s *VirtualMachineDomainSuite) TestCreateUpdateRemove() {
 	s.start()
 
-	first := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "first")
+	first := newDomainSpec("first")
 	first.TypedSpec().DomainXML = `<domain><name>first</name><vcpu>1</vcpu></domain>`
 	first.TypedSpec().PowerState = "running"
 	s.Create(first)
@@ -554,7 +595,7 @@ func (s *VirtualMachineDomainSuite) TestCreateUpdateRemove() {
 	s.client.mu.Unlock()
 	s.Require().Equal(1, starts, "running guest must be started")
 
-	second := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "second")
+	second := newDomainSpec("second")
 	second.TypedSpec().DomainXML = `<domain><name>second</name><vcpu>1</vcpu></domain>`
 	second.TypedSpec().PowerState = "running"
 	s.Create(second)
@@ -581,7 +622,7 @@ func (s *VirtualMachineDomainSuite) TestServiceReadinessGatesReconciliationAndCl
 	s.Require().NoError(err)
 	s.Destroy(service)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "gated")
+	spec := newDomainSpec("gated")
 	spec.TypedSpec().DomainXML = `<domain><name>gated</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -674,7 +715,7 @@ func (s *VirtualMachineDomainSuite) TestMatchingUUIDDoesNotGrantOwnership() {
 	s.client.domains[name] = unclaimed
 	s.client.texts[name] = "unclaimed XML"
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	spec := newDomainSpec(name)
 	spec.TypedSpec().DomainXML = `<domain><name>matching-uuid</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -698,7 +739,7 @@ func (s *VirtualMachineDomainSuite) TestForeignNameCollision() {
 	s.client.domains[foreign.Name] = foreign
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, foreign.Name)
+	spec := newDomainSpec(foreign.Name)
 	spec.TypedSpec().DomainXML = `<domain><name>first</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -727,7 +768,7 @@ func (s *VirtualMachineDomainSuite) TestStoppedNeverClaimsOrStartsDomain() {
 	s.client.domains[foreign.Name] = foreign
 
 	for _, name := range []string{"new-stopped", foreign.Name} {
-		spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+		spec := newDomainSpec(name)
 		spec.TypedSpec().DomainXML = `<domain><name>` + name + `</name></domain>`
 		spec.TypedSpec().PowerState = "stopped"
 		s.Create(spec)
@@ -758,7 +799,7 @@ func (s *VirtualMachineDomainSuite) TestStoppedNeverClaimsOrStartsDomain() {
 func (s *VirtualMachineDomainSuite) TestStoppedRemovesClaimedDomain() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "first")
+	spec := newDomainSpec("first")
 	spec.TypedSpec().DomainXML = `<domain><name>first</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -779,7 +820,7 @@ func (s *VirtualMachineDomainSuite) TestUnexpectedShutdownRestartsRunningDomain(
 		Open: s.client.open,
 	}))
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "restart")
+	spec := newDomainSpec("restart")
 	spec.TypedSpec().DomainXML = `<domain><name>restart</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -810,7 +851,7 @@ func (s *VirtualMachineDomainSuite) TestUnexpectedShutdownRestartsRunningDomain(
 func (s *VirtualMachineDomainSuite) TestSuspendedDoesNotChangeRunningDomain() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "suspended")
+	spec := newDomainSpec("suspended")
 	spec.TypedSpec().DomainXML = `<domain><name>suspended</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -846,7 +887,7 @@ func (s *VirtualMachineDomainSuite) TestSuspendedDoesNotChangeRunningDomain() {
 func (s *VirtualMachineDomainSuite) TestReplacedClaimedDomainIsNotRemoved() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "replaced")
+	spec := newDomainSpec("replaced")
 	spec.TypedSpec().DomainXML = `<domain><name>replaced</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -883,7 +924,7 @@ func (s *VirtualMachineDomainSuite) TestReplacedClaimedDomainIsNotRemoved() {
 func (s *VirtualMachineDomainSuite) TestFailedRemovalKeepsSpecFinalizer() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "first")
+	spec := newDomainSpec("first")
 	spec.TypedSpec().DomainXML = `<domain><name>first</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -1429,7 +1470,7 @@ func (s *VirtualMachineDomainSuite) TestAttachedDisksKeepSeparateVolumeHolds() {
 		s.Create(disk)
 	}
 
-	domain := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	domain := newDomainSpec("vm")
 	domain.TypedSpec().PowerState = "running"
 	domain.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	domain.TypedSpec().Disks = ids
@@ -1499,7 +1540,7 @@ func (s *VirtualMachineDomainSuite) assertVolumeWithdrawal(failRemoval bool) {
 		s.Create(disk)
 	}
 
-	domain := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	domain := newDomainSpec("vm")
 	domain.TypedSpec().PowerState = "running"
 	domain.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	domain.TypedSpec().Disks = ids
@@ -1975,8 +2016,9 @@ func (s *VirtualMachineDomainSuite) newPoolSeedFile(path, name, content string) 
 	seedPath := filepath.Join(path, name)
 	s.Require().NoError(os.WriteFile(seedPath, []byte(content), 0o600))
 
-	s.Require().NoError(os.MkdirAll(filepath.Join(path, ".cloud-init-owners"), 0o700))
-	s.Require().NoError(os.Link(seedPath, filepath.Join(path, ".cloud-init-owners", name)))
+	witnesses := filepath.Join(path, ".cloud-init-owners", machineUUID)
+	s.Require().NoError(os.MkdirAll(witnesses, 0o700))
+	s.Require().NoError(os.Link(seedPath, filepath.Join(witnesses, name)))
 
 	return seedPath
 }
@@ -2012,7 +2054,7 @@ func (s *VirtualMachineDomainSuite) TestHoldsTheDisksOfARunningDomain() {
 
 	first := s.newDiskStatus("vm/install@aaaaaaaaaaaa")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	spec := newDomainSpec("vm")
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{first.Metadata().ID()}
@@ -2053,7 +2095,7 @@ func (s *VirtualMachineDomainSuite) TestRefusesToStartOnADiskOnItsWayOut() {
 	s.Require().NoError(err)
 	s.Require().False(ready)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	spec := newDomainSpec("vm")
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2079,7 +2121,7 @@ func (s *VirtualMachineDomainSuite) TestReleasesDisksOfADomainThatNeverStarted()
 
 	s.client.startErr = errors.New("daemon disconnected")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	spec := newDomainSpec("vm")
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2124,7 +2166,7 @@ func (s *VirtualMachineDomainSuite) TestKeepsTheDisksOfAnUnclaimedDomainStillPre
 	status := s.newDiskStatus("vm/install@aaaaaaaaaaaa")
 	s.AddFinalizer(status.Metadata(), "hypervisor.VirtualMachineController")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "stopped"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2349,7 +2391,7 @@ func (s *VirtualMachineDomainSuite) TestCloudInitSeedHeldUntilDomainRemoval() {
 	seed.TypedSpec().Phase = hypervisor.CloudInitPhaseReady
 	s.Create(seed)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seed.Metadata().ID()
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><devices><disk type="file" device="cdrom"><source file="` + seedPath + `"/><target dev="hdz" bus="ide"/><readonly/></disk></devices></domain>`
@@ -2409,7 +2451,7 @@ func (s *VirtualMachineDomainSuite) TestCloudInitStartWaitsForMatchingPoolBackin
 	}
 	s.Create(seed)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seed.Metadata().ID()
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><devices><disk type="file" device="cdrom"><source file="` +
@@ -2474,7 +2516,7 @@ func (s *VirtualMachineDomainSuite) TestDoesNotStartStaleSeedAfterVMIntentChange
 	}
 	s.Create(vm)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seed.Metadata().ID()
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><devices><disk type="file" device="cdrom"><source file="` +
@@ -2528,7 +2570,7 @@ func (s *VirtualMachineDomainSuite) TestReleasesObsoleteFailedStartSeedWithoutDo
 	seedA, xmlA := newSeed("vm@a", "seed-a")
 	seedB, xmlB := newSeed("vm@b", "seed-b")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seedA.Metadata().ID()
 	spec.TypedSpec().DomainXML = xmlA
@@ -2574,7 +2616,7 @@ func (s *VirtualMachineDomainSuite) TestKeepsSeedWhenDomainRemovalFails() {
 	seed.TypedSpec().Phase = hypervisor.CloudInitPhaseReady
 	s.Create(seed)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seed.Metadata().ID()
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><devices><disk type="file" device="cdrom"><source file="` +
@@ -2635,7 +2677,7 @@ func (s *VirtualMachineDomainSuite) TestCloudInitSeedRejectedWhenMutationPending
 	seed.TypedSpec().Phase = hypervisor.CloudInitPhaseReady
 	s.Create(seed)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().CloudInit = seed.Metadata().ID()
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><devices><disk type="file" device="cdrom"><source file="` +
@@ -2652,13 +2694,13 @@ func (s *VirtualMachineDomainSuite) TestCloudInitSeedRejectedWhenMutationPending
 func (s *VirtualMachineDomainSuite) TestWaitsForADiskStatusThatIsNotThereYet() {
 	const id = "vm/install@aaaaaaaaaaaa"
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	spec := newDomainSpec("vm")
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{id}
 	s.Create(spec)
 
-	other := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "other")
+	other := newDomainSpec("other")
 	other.TypedSpec().DomainXML = `<domain><name>other</name><vcpu>1</vcpu></domain>`
 	other.TypedSpec().PowerState = "running"
 	s.Create(other)
@@ -2682,7 +2724,7 @@ func (s *VirtualMachineDomainSuite) TestRefusesToStartOnAnImageBeingReplaced() {
 	pool := storage.NewStoragePoolStatus(storage.NamespaceName, status.TypedSpec().Pool)
 	s.AddFinalizer(pool.Metadata(), storage.StoragePoolVolumeMutationFinalizer(status.TypedSpec().Volume))
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2706,7 +2748,7 @@ func (s *VirtualMachineDomainSuite) TestStartsOnAnImageAnotherFileIsBeingReplace
 	pool := storage.NewStoragePoolStatus(storage.NamespaceName, status.TypedSpec().Pool)
 	s.AddFinalizer(pool.Metadata(), storage.StoragePoolVolumeMutationFinalizer("other.raw"))
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2728,7 +2770,7 @@ func (s *VirtualMachineDomainSuite) TestStartsVerifiedCopyWithoutRehashing() {
 	})
 	assertUnread := s.watchImageReads(path)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2760,7 +2802,7 @@ func (s *VirtualMachineDomainSuite) TestSwitchesVerifiedCopiesWithoutRehashing()
 	assertFirstUnread := s.watchImageReads(firstPath)
 	assertSecondUnread := s.watchImageReads(secondPath)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{first.Metadata().ID()}
@@ -2794,7 +2836,7 @@ func (s *VirtualMachineDomainSuite) TestRestartsVerifiedCopyWithoutRehashing() {
 	})
 	assertUnread := s.watchImageReads(path)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2831,7 +2873,7 @@ func (s *VirtualMachineDomainSuite) TestControllerRestartUsesVerifiedCopyWithout
 	})
 	assertUnread := s.watchImageReads(path)
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID()}
@@ -2892,7 +2934,7 @@ func (s *VirtualMachineDomainSuite) watchImageReads(path string) func() {
 func (s *VirtualMachineDomainSuite) TestTakesNoHoldWhenALaterDiskIsNotThere() {
 	status := s.newDiskStatus("vm/install@aaaaaaaaaaaa")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{status.Metadata().ID(), "vm/data@bbbbbbbbbbbb"}
@@ -3092,7 +3134,7 @@ func (s *VirtualMachineDomainSuite) resizeFixture(store *resizeStorage, vmResour
 			return err == nil
 		}, 5*time.Second, 10*time.Millisecond)
 	} else {
-		domain := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+		domain := newDomainSpec("vm")
 		domain.TypedSpec().PowerState = "running"
 		domain.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 		domain.TypedSpec().Disks = []string{disk.Metadata().ID()}
@@ -3265,7 +3307,7 @@ func (s *VirtualMachineDomainSuite) TestBlankStartFailsClosedWithoutPoolStatus()
 	disk.TypedSpec().Phase = hypervisor.VirtualMachineDiskPhaseReady
 	s.Create(disk)
 
-	domain := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	domain := newDomainSpec("vm")
 	domain.TypedSpec().PowerState = "running"
 	domain.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	domain.TypedSpec().Disks = []string{disk.Metadata().ID()}
@@ -3290,7 +3332,7 @@ func (s *VirtualMachineDomainSuite) TestBlankStartFailsClosedWithoutPoolStatus()
 
 // startGracefully publishes a running domain spec which stops by asking its guest.
 func (s *VirtualMachineDomainSuite) startGracefully(name string) *hypervisor.VirtualMachineDomainSpec {
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	spec := newDomainSpec(name)
 	spec.TypedSpec().DomainXML = `<domain><name>` + name + `</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().StopMode = hypervisorhelpers.StopModeGraceful.String()
@@ -3374,7 +3416,7 @@ func (s *VirtualMachineDomainSuite) TestGracefulStopAsksOnceAndKeepsItsHolds() {
 
 	disk := s.newDiskStatus(diskStatusVM + "/install@aaaaaaaaaaaa")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>` + diskStatusVM + `</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().StopMode = hypervisorhelpers.StopModeGraceful.String()
@@ -3407,7 +3449,7 @@ func (s *VirtualMachineDomainSuite) TestForcedStopNeverAsksTheGuest() {
 	for _, stopMode := range []string{"", hypervisorhelpers.StopModeForced.String()} {
 		name := "forced" + stopMode
 
-		spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+		spec := newDomainSpec(name)
 		spec.TypedSpec().DomainXML = `<domain><name>` + name + `</name></domain>`
 		spec.TypedSpec().PowerState = "running"
 		spec.TypedSpec().StopMode = stopMode
@@ -3681,7 +3723,7 @@ func (s *VirtualMachineDomainSuite) TestNodeShutdownPowersOffGuests() {
 
 	disk := s.newDiskStatus(diskStatusVM + "/install@aaaaaaaaaaaa")
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, diskStatusVM)
+	spec := newDomainSpec(diskStatusVM)
 	spec.TypedSpec().DomainXML = `<domain><name>` + diskStatusVM + `</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().Disks = []string{disk.Metadata().ID()}
@@ -3736,7 +3778,7 @@ func (s *VirtualMachineDomainSuite) TestNodeShutdownDestroysGuestsAtTheDeadline(
 func (s *VirtualMachineDomainSuite) TestNodeShutdownAsksGuestsWhateverTheirStopMode() {
 	s.start()
 
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "forced")
+	spec := newDomainSpec("forced")
 	spec.TypedSpec().DomainXML = `<domain><name>forced</name></domain>`
 	spec.TypedSpec().PowerState = "running"
 	spec.TypedSpec().StopMode = hypervisorhelpers.StopModeForced.String()
@@ -3833,7 +3875,7 @@ func (s *VirtualMachineDomainSuite) TestNodeShutdownAsksGuestsWhileAnotherSpecFa
 		UUID: libvirtdomain.UUID(uuid.MustParse(machineUUID), unadoptable),
 	}
 
-	failing := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, unadoptable)
+	failing := newDomainSpec(unadoptable)
 	failing.TypedSpec().DomainXML = `<domain><name>` + unadoptable + `</name></domain>`
 	failing.TypedSpec().PowerState = "running"
 	s.Create(failing)
@@ -3939,7 +3981,7 @@ func TestVMStartRejectsPoolRetargetExclusion(t *testing.T) {
 	}
 	s.Create(disk)
 
-	domain := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm")
+	domain := newDomainSpec("vm")
 	domain.TypedSpec().PowerState = "running"
 	domain.TypedSpec().DomainXML = `<domain><name>vm</name><vcpu>1</vcpu></domain>`
 	domain.TypedSpec().Disks = []string{disk.Metadata().ID()}
@@ -4010,7 +4052,7 @@ func placedDomainXML(name, cpus, nodes string) string {
 }
 
 func (s *placementFixture) newRunningDomainSpec(name, domainXML string) *hypervisor.VirtualMachineDomainSpec {
-	spec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	spec := newDomainSpec(name)
 	spec.TypedSpec().DomainXML = domainXML
 	spec.TypedSpec().PowerState = "running"
 	s.Create(spec)
@@ -4080,7 +4122,7 @@ func (s *placementFixture) invalidHostPlacementIsRejected() {
 
 	fixed := placedDomainXML("offline-cpu", "2", "0")
 
-	ctest.UpdateWithConflicts(s, hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "offline-cpu"),
+	ctest.UpdateWithConflicts(s, newDomainSpec("offline-cpu"),
 		func(spec *hypervisor.VirtualMachineDomainSpec) error {
 			spec.TypedSpec().DomainXML = fixed
 
@@ -4108,7 +4150,7 @@ func (s *placementFixture) runningDomainSurvivesTopologyChange() {
 
 	replacement := placedDomainXML("vm", "1", "1")
 
-	ctest.UpdateWithConflicts(s, hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm"),
+	ctest.UpdateWithConflicts(s, newDomainSpec("vm"),
 		func(spec *hypervisor.VirtualMachineDomainSpec) error {
 			spec.TypedSpec().DomainXML = replacement
 

@@ -525,6 +525,59 @@ firmware: {type: uefi}
 	}
 }
 
+func TestVirtualMachineConfigUUID(t *testing.T) {
+	t.Parallel()
+
+	const declared = "c737f778-82a1-48dd-990b-67901031bcc5"
+
+	for _, test := range []struct {
+		name  string
+		field string
+		uuid  optional.Optional[string]
+	}{
+		{
+			name: "omitted",
+			uuid: optional.None[string](),
+		},
+		{
+			name:  "declared",
+			field: "uuid: " + declared + "\n",
+			uuid:  optional.Some(declared),
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			t.Parallel()
+
+			provider, err := configloader.NewFromBytes([]byte(`apiVersion: v1alpha1
+kind: VirtualMachineConfig
+name: vm1
+powerState: running
+cpu: {count: 1}
+memory: {size: 1GiB}
+firmware: {type: uefi}
+` + test.field))
+			require.NoError(t, err)
+
+			doc := provider.Documents()[0].(*hypervisor.VirtualMachineConfigV1Alpha1)
+			assert.Equal(t, test.uuid, doc.UUID())
+
+			_, err = doc.Validate(validationMode{})
+			require.NoError(t, err)
+
+			marshaled, err := encoder.NewEncoder(doc, encoder.WithComments(encoder.CommentsDisabled)).Encode()
+			require.NoError(t, err)
+
+			reloaded, err := configloader.NewFromBytes(marshaled)
+			require.NoError(t, err)
+			assert.Equal(t, test.uuid, reloaded.VirtualMachineConfigs()[0].UUID())
+
+			if !test.uuid.IsPresent() {
+				assert.NotContains(t, string(marshaled), "uuid:")
+			}
+		})
+	}
+}
+
 func TestVirtualMachineConfigValidate(t *testing.T) {
 	t.Parallel()
 
@@ -1015,6 +1068,81 @@ func TestVirtualMachineConfigValidate(t *testing.T) {
 
 				return c
 			},
+		},
+		{
+			name: "incoming is set by a migration",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.PowerStateConfig = hypervisorhelpers.PowerStateIncoming
+
+				return c
+			},
+
+			expectedErrors: `unsupported powerState "incoming"`,
+		},
+		{
+			name: "migrated is set by a migration",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.PowerStateConfig = hypervisorhelpers.PowerStateMigrated
+
+				return c
+			},
+
+			expectedErrors: `unsupported powerState "migrated"`,
+		},
+		{
+			name: "uuid",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.UUIDConfig = "c737f778-82a1-48dd-990b-67901031bcc5"
+
+				return c
+			},
+		},
+		{
+			name: "uuid which is nil",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.UUIDConfig = "00000000-0000-0000-0000-000000000000"
+
+				return c
+			},
+
+			expectedErrors: "uuid must not be the nil UUID",
+		},
+		{
+			name: "uuid which is not a UUID",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.UUIDConfig = "vm1"
+
+				return c
+			},
+
+			expectedErrorPrefix: `uuid "vm1" must be a UUID in lowercase canonical form`,
+		},
+		{
+			name: "uuid in uppercase",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.UUIDConfig = "C737F778-82A1-48DD-990B-67901031BCC5"
+
+				return c
+			},
+
+			expectedErrorPrefix: `uuid "C737F778-82A1-48DD-990B-67901031BCC5" must be a UUID in lowercase canonical form`,
+		},
+		{
+			name: "uuid without hyphens",
+			cfg: func() *hypervisor.VirtualMachineConfigV1Alpha1 {
+				c := validVirtualMachineConfig()
+				c.UUIDConfig = "c737f77882a148dd990b67901031bcc5"
+
+				return c
+			},
+
+			expectedErrorPrefix: `uuid "c737f77882a148dd990b67901031bcc5" must be a UUID in lowercase canonical form`,
 		},
 		{
 			name: "interface without a link",
@@ -1964,10 +2092,11 @@ func TestVirtualMachineConfigEnumDocValues(t *testing.T) {
 		expected []string
 	}{
 		{
-			name:     "power state",
-			doc:      hypervisor.VirtualMachineConfigV1Alpha1{}.Doc(),
-			field:    "powerState",
-			expected: hypervisorhelpers.NameableValues(hypervisorhelpers.PowerStateStrings()),
+			name:  "power state",
+			doc:   hypervisor.VirtualMachineConfigV1Alpha1{}.Doc(),
+			field: "powerState",
+			// incoming and migrated are set by a migration, and are not accepted in a document.
+			expected: []string{"running", "stopped", "suspended"},
 		},
 		{
 			name:     "firmware type",

@@ -135,6 +135,26 @@ func (c *boundedDomainClient) Shutdown(libvirtdomain.Domain) error {
 	panic("bounded client used for shutdown")
 }
 
+func (c *boundedDomainClient) Adoptable(libvirtdomain.Domain, string) (bool, error) {
+	panic("bounded client used for adoption")
+}
+
+func (c *boundedDomainClient) Migrate(libvirtdomain.Domain, libvirtdomain.MigrateOptions) error {
+	panic("bounded client used for migration")
+}
+
+func (c *boundedDomainClient) AbortMigration(libvirtdomain.Domain) error {
+	panic("bounded client used for migration")
+}
+
+func (c *boundedDomainClient) JobStats(libvirtdomain.Domain) (libvirtdomain.JobStats, error) {
+	panic("bounded client used for migration")
+}
+
+func (c *boundedDomainClient) CompletedJobStats(libvirtdomain.Domain) (libvirtdomain.JobStats, error) {
+	panic("bounded client used for migration")
+}
+
 func (c *boundedDomainClient) Reboot(libvirtdomain.Domain) error {
 	panic("bounded client used for reboot")
 }
@@ -543,7 +563,7 @@ func (s *VirtualMachineStatusSuite) TestStoppedObservationWaitsForRuntimeClaim()
 	const name = "stopping"
 
 	s.Create(newRenderableSpec(name, "stopped"))
-	definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	definition := newDomainSpec(name)
 	definition.TypedSpec().PowerState = "stopped"
 	owner := (&hypervisorctrl.VirtualMachineController{}).Name()
 	definition.Metadata().Finalizers().Add(owner)
@@ -906,7 +926,7 @@ func (s *VirtualMachineStatusSuite) TestGuestAgentAddressesSurfaceOnStatus() {
 	spec := newRenderableSpec(name, "running")
 	s.Create(spec)
 
-	domainSpec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	domainSpec := newDomainSpec(name)
 	domainSpec.TypedSpec().PowerState = "running"
 	domainSpec.TypedSpec().DomainXML = `<domain><name>vm1</name></domain>`
 	s.Create(domainSpec)
@@ -945,7 +965,7 @@ func (s *VirtualMachineStatusSuite) TestObservationOutageClearsGuestAddresses() 
 	spec := newRenderableSpec(name, "running")
 	s.Create(spec)
 
-	domainSpec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	domainSpec := newDomainSpec(name)
 	domainSpec.TypedSpec().PowerState = "running"
 	domainSpec.TypedSpec().DomainXML = `<domain><name>vm1</name></domain>`
 	s.Create(domainSpec)
@@ -995,7 +1015,7 @@ func (s *VirtualMachineStatusSuite) assertGuestAddresses(name string, want []str
 func (s *VirtualMachineStatusSuite) TestPendingStopFollowsTheDomainSpec() {
 	s.Create(newRenderableSpec("vm1", "stopped"))
 
-	domainSpec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm1")
+	domainSpec := newDomainSpec("vm1")
 	domainSpec.TypedSpec().PowerState = "stopped"
 	domainSpec.TypedSpec().StopMode = hypervisorhelpers.StopModeForced.String()
 	domainSpec.TypedSpec().DomainXML = `<domain><name>vm1</name></domain>`
@@ -1188,6 +1208,60 @@ func (s *VirtualMachineStatusSuite) TestForeignDomainIsError() {
 	s.client.domains["vm1"] = libvirtdomain.Domain{Name: "vm1", UUID: uuid.New()}
 	s.start()
 	s.assertStatus("vm1", "unknown", hypervisorhelpers.VirtualMachineStageError, "domain name is occupied by another VM")
+}
+
+const declaredDomainUUID = "26796c2a-5a31-4ee7-8a59-84ad587d1993"
+
+func (s *VirtualMachineStatusSuite) TestDeclaredUUIDIsTheIdentityOfTheDomain() {
+	spec := newRenderableSpec("vm1", "running")
+	spec.TypedSpec().UUID = declaredDomainUUID
+	s.Create(spec)
+	s.client.domains["vm1"] = libvirtdomain.Domain{Name: "vm1", UUID: uuid.MustParse(declaredDomainUUID)}
+	s.start()
+
+	s.Require().Eventually(func() bool {
+		status, err := safe.StateGetByID[*hypervisor.VirtualMachineStatus](s.Ctx(), s.State(), "vm1")
+
+		return err == nil && status.TypedSpec().PowerState == hypervisorhelpers.VirtualMachinePowerStateRunning &&
+			status.TypedSpec().Error != "domain name is occupied by another VM"
+	}, 5*time.Second, 10*time.Millisecond)
+}
+
+func (s *VirtualMachineStatusSuite) TestHostDerivedUUIDIsForeignToADeclaredOne() {
+	spec := newRenderableSpec("vm1", "running")
+	spec.TypedSpec().UUID = declaredDomainUUID
+	s.Create(spec)
+	s.client.domains["vm1"] = libvirtdomain.Domain{Name: "vm1", UUID: libvirtdomain.UUID(uuid.MustParse(machineUUID), "vm1")}
+	s.start()
+	s.assertStatus("vm1", "unknown", hypervisorhelpers.VirtualMachineStageError, "domain name is occupied by another VM")
+}
+
+func (s *VirtualMachineStatusSuite) TestMigrationOverridesAreMigrating() {
+	for _, power := range []string{hypervisorhelpers.PowerStateIncoming.String(), hypervisorhelpers.PowerStateMigrated.String()} {
+		observed := "observed-" + power
+		absent := "absent-" + power
+
+		s.Create(newRenderableSpec(observed, "running"))
+		s.Create(newRenderableSpec(absent, "running"))
+
+		for _, name := range []string{observed, absent} {
+			override := hypervisor.NewVirtualMachinePowerOverride(hypervisor.NamespaceName, name)
+			override.TypedSpec().PowerState = power
+			s.Create(override)
+		}
+
+		domain := hypervisor.NewVirtualMachineDomainStatus(hypervisor.NamespaceName, observed)
+		domain.TypedSpec().UUID = libvirtdomain.UUID(uuid.MustParse(machineUUID), observed).String()
+		domain.TypedSpec().PowerState = hypervisorhelpers.VirtualMachinePowerStateRunning
+		s.Create(domain)
+	}
+
+	s.Require().NoError(s.Runtime().RegisterController(&hypervisorctrl.VirtualMachineStatusController{}))
+
+	for _, power := range []string{hypervisorhelpers.PowerStateIncoming.String(), hypervisorhelpers.PowerStateMigrated.String()} {
+		s.assertStatus("observed-"+power, "running", hypervisorhelpers.VirtualMachineStageMigrating, "")
+		s.assertStatus("absent-"+power, "unknown", hypervisorhelpers.VirtualMachineStageMigrating, "")
+	}
 }
 
 func (s *VirtualMachineStatusSuite) TestUnsupportedPowerStateIsError() {

@@ -418,11 +418,6 @@ func (ctrl *VirtualMachineController) reconcile(ctx context.Context, r controlle
 		return err
 	}
 
-	machineUUID, err := getMachineUUID(ctx, r)
-	if err != nil {
-		return err
-	}
-
 	client, err := ctrl.Open(ctx)
 	if err != nil {
 		return fmt.Errorf("waiting for QEMU daemon: %w", err)
@@ -457,7 +452,7 @@ func (ctrl *VirtualMachineController) reconcile(ctx context.Context, r controlle
 	var reconcileErrors error
 
 	for spec := range specs.All() {
-		switch err = ctrl.reconcileSpec(ctx, r, logger, client, machineUUID, byName, spec, logReady, shutdown); {
+		switch err = ctrl.reconcileSpec(ctx, r, logger, client, byName, spec, logReady, shutdown); {
 		case errors.Is(err, errDiskNotReady):
 			logger.Info("virtual machine is waiting for its disks",
 				zap.String("virtual_machine", spec.Metadata().ID()), zap.Error(err))
@@ -500,16 +495,35 @@ func getMachineUUID(ctx context.Context, reader controller.Reader) (uuid.UUID, e
 	return libvirtdomain.ParseMachineUUID(machine.TypedSpec().UUID)
 }
 
+func domainIdentity(spec *hypervisor.VirtualMachineDomainSpec) (libvirtdomain.Domain, error) {
+	id, err := uuid.Parse(spec.TypedSpec().UUID)
+	if err != nil || id == uuid.Nil {
+		return libvirtdomain.Domain{}, fmt.Errorf("domain spec %q carries no valid UUID: %q", spec.Metadata().ID(), spec.TypedSpec().UUID)
+	}
+
+	return libvirtdomain.Domain{Name: spec.Metadata().ID(), UUID: id}, nil
+}
+
 func (ctrl *VirtualMachineController) reconcileSpec(ctx context.Context, r controller.ReaderWriter, logger *zap.Logger,
-	client libvirtdomain.Client, machineUUID uuid.UUID, domains map[string]libvirtdomain.Domain,
+	client libvirtdomain.Client, domains map[string]libvirtdomain.Domain,
 	spec *hypervisor.VirtualMachineDomainSpec, logReady bool, shutdown *nodeShutdown,
 ) error {
 	name := spec.Metadata().ID()
+
+	identity, err := domainIdentity(spec)
+	if err != nil {
+		return err
+	}
+
 	_, exists := domains[name]
 	claimed := spec.Metadata().Finalizers().Has(ctrl.Name())
 
 	if shutdown != nil {
-		return ctrl.stopForShutdown(ctx, r, logger, client, machineUUID, spec, exists, claimed, shutdown)
+		return ctrl.stopForShutdown(ctx, r, logger, client, identity, spec, exists, claimed, shutdown)
+	}
+
+	if handled, err := ctrl.reconcileMigration(ctx, r, logger, client, identity, spec, exists, claimed); handled {
+		return err
 	}
 
 	if spec.Metadata().Phase() != resource.PhaseRunning || spec.TypedSpec().PowerState == "stopped" {
@@ -519,32 +533,105 @@ func (ctrl *VirtualMachineController) reconcileSpec(ctx context.Context, r contr
 		graceful := spec.Metadata().Phase() == resource.PhaseRunning &&
 			spec.TypedSpec().StopMode == hypervisorhelpers.StopModeGraceful.String()
 
-		return ctrl.stopClaimed(ctx, r, logger, client, machineUUID, spec, exists, claimed, graceful, spec.TypedSpec().StopRequest)
+		return ctrl.stopClaimed(ctx, r, logger, client, identity, spec, exists, claimed, graceful, spec.TypedSpec().StopRequest)
 	}
 
+	return ctrl.reconcileRunning(ctx, r, client, identity, spec, exists, claimed, logReady)
+}
+
+func (ctrl *VirtualMachineController) reconcileRunning(ctx context.Context, r controller.ReaderWriter,
+	client libvirtdomain.Client, identity libvirtdomain.Domain, spec *hypervisor.VirtualMachineDomainSpec, exists, claimed, logReady bool,
+) error {
 	if spec.TypedSpec().PowerState != hypervisorhelpers.PowerStateRunning.String() {
-		return fmt.Errorf("unsupported power state %q for domain %q", spec.TypedSpec().PowerState, name)
+		return fmt.Errorf("unsupported power state %q for domain %q", spec.TypedSpec().PowerState, identity.Name)
 	}
 
 	if exists && !claimed {
-		return fmt.Errorf("refusing to adopt unclaimed domain %q", name)
+		return fmt.Errorf("refusing to adopt unclaimed domain %q", identity.Name)
 	}
 
 	if !logReady {
 		return nil
 	}
 
-	return ctrl.startSpec(ctx, r, client, machineUUID, spec, claimed)
+	return ctrl.startSpec(ctx, r, client, identity, spec, claimed)
+}
+
+func (ctrl *VirtualMachineController) reconcileMigration(ctx context.Context, r controller.ReaderWriter, logger *zap.Logger,
+	client libvirtdomain.Client, identity libvirtdomain.Domain, spec *hypervisor.VirtualMachineDomainSpec, exists, claimed bool,
+) (bool, error) {
+	if spec.Metadata().Phase() != resource.PhaseRunning {
+		return false, nil
+	}
+
+	switch spec.TypedSpec().PowerState {
+	case hypervisorhelpers.PowerStateMigrated.String():
+		return true, ctrl.reconcileMigrated(ctx, r, spec, exists, claimed)
+	case hypervisorhelpers.PowerStateIncoming.String():
+		return true, ctrl.reconcileIncoming(ctx, r, logger, client, identity, spec, exists, claimed)
+	default:
+		return false, nil
+	}
+}
+
+func (ctrl *VirtualMachineController) reconcileMigrated(ctx context.Context, r controller.ReaderWriter,
+	spec *hypervisor.VirtualMachineDomainSpec, exists, claimed bool,
+) error {
+	// the domain is left alone while it migrates away: a failed migration leaves it running here
+	if exists {
+		return nil
+	}
+
+	return ctrl.releaseStopped(ctx, r, spec, claimed)
+}
+
+func (ctrl *VirtualMachineController) reconcileIncoming(ctx context.Context, r controller.ReaderWriter, logger *zap.Logger,
+	client libvirtdomain.Client, identity libvirtdomain.Domain, spec *hypervisor.VirtualMachineDomainSpec, exists, claimed bool,
+) error {
+	name := spec.Metadata().ID()
+
+	if err := ctrl.holdDisks(ctx, r, name, spec.TypedSpec().Disks); err != nil {
+		return err
+	}
+
+	if err := ctrl.holdSeed(ctx, r, spec); err != nil {
+		return err
+	}
+
+	if !exists || claimed {
+		return nil
+	}
+
+	adoptable, err := client.Adoptable(identity, spec.TypedSpec().DomainXML)
+	if err != nil {
+		return fmt.Errorf("error checking incoming domain %q: %w", name, err)
+	}
+
+	// a domain which does not match the rendered definition stays unclaimed, for an operator to look at
+	if !adoptable {
+		logger.Warn("incoming domain does not match the definition rendered here, leaving it unclaimed",
+			zap.String("virtual_machine", name))
+
+		return nil
+	}
+
+	if err := r.AddFinalizer(ctx, spec.Metadata(), ctrl.Name()); err != nil {
+		return fmt.Errorf("error claiming incoming domain %q: %w", name, err)
+	}
+
+	logger.Info("claimed incoming domain", zap.String("virtual_machine", name))
+
+	return nil
 }
 
 // startSpec brings one domain up on its definition.
 func (ctrl *VirtualMachineController) startSpec(ctx context.Context, r controller.ReaderWriter,
-	client libvirtdomain.Client, machineUUID uuid.UUID, spec *hypervisor.VirtualMachineDomainSpec, claimed bool,
+	client libvirtdomain.Client, identity libvirtdomain.Domain, spec *hypervisor.VirtualMachineDomainSpec, claimed bool,
 ) error {
 	name := spec.Metadata().ID()
 
 	// Held before libvirt is handed the definition: a domain reads its disks from the moment it starts.
-	if _, err := ctrl.holdDisks(ctx, r, name, spec.TypedSpec().Disks); err != nil {
+	if err := ctrl.holdDisks(ctx, r, name, spec.TypedSpec().Disks); err != nil {
 		return err
 	}
 
@@ -570,7 +657,7 @@ func (ctrl *VirtualMachineController) startSpec(ctx context.Context, r controlle
 		return checkDomainPlacement(ctx, r, name, spec.TypedSpec().DomainXML)
 	})
 
-	if err := client.Start(libvirtdomain.Domain{Name: name, UUID: libvirtdomain.UUID(machineUUID, name)}, spec.TypedSpec().DomainXML, admission); err != nil {
+	if err := client.Start(identity, spec.TypedSpec().DomainXML, admission); err != nil {
 		return fmt.Errorf("failed to start domain %q: %w", name, err)
 	}
 
@@ -906,13 +993,13 @@ func seedMatchesCurrentVM(ctx context.Context, r controller.Reader, name, seedID
 	}) == seedID, nil
 }
 
-// holdDisks takes a hold on every disk status the definition attaches, and reports what it holds.
+// holdDisks takes a hold on every disk status the definition attaches.
 //
 // Every disk is looked at before any is held: a hold taken for a domain which then turns out not to
 // be startable is one nothing gives back while it waits.
 func (ctrl *VirtualMachineController) holdDisks(
 	ctx context.Context, r controller.ReaderWriter, name string, disks []string,
-) ([]*hypervisor.VirtualMachineDiskStatus, error) {
+) error {
 	statuses := make([]*hypervisor.VirtualMachineDiskStatus, 0, len(disks))
 
 	for _, id := range disks {
@@ -920,14 +1007,14 @@ func (ctrl *VirtualMachineController) holdDisks(
 
 		switch {
 		case state.IsNotFoundError(err):
-			return nil, fmt.Errorf("domain %q: disk status %q is %w: not published yet", name, id, errDiskNotReady)
+			return fmt.Errorf("domain %q: disk status %q is %w: not published yet", name, id, errDiskNotReady)
 		case err != nil:
-			return nil, fmt.Errorf("failed to get disk status %q of domain %q: %w", id, name, err)
+			return fmt.Errorf("failed to get disk status %q of domain %q: %w", id, name, err)
 		}
 
 		// One already held is one this controller is already keeping alive, whatever phase it is in.
 		if !diskStatus.Metadata().Finalizers().Has(ctrl.Name()) && diskStatus.Metadata().Phase() != resource.PhaseRunning {
-			return nil, fmt.Errorf("domain %q: disk status %q is %w: going away", name, id, errDiskNotReady)
+			return fmt.Errorf("domain %q: disk status %q is %w: going away", name, id, errDiskNotReady)
 		}
 
 		statuses = append(statuses, diskStatus)
@@ -935,15 +1022,11 @@ func (ctrl *VirtualMachineController) holdDisks(
 
 	for _, diskStatus := range statuses {
 		if err := ctrl.holdDisk(ctx, r, name, diskStatus); err != nil {
-			return nil, err
+			return err
 		}
 	}
 
-	if err := ctrl.checkNotBeingReplaced(ctx, r, name, statuses); err != nil {
-		return nil, err
-	}
-
-	return statuses, nil
+	return ctrl.checkNotBeingReplaced(ctx, r, name, statuses)
 }
 
 // holdDisk commits both ownership links before the final mutation-marker check.
@@ -1189,7 +1272,7 @@ func (ctrl *VirtualMachineController) stopClaimed(
 	r controller.ReaderWriter,
 	logger *zap.Logger,
 	client libvirtdomain.Client,
-	machineUUID uuid.UUID,
+	identity libvirtdomain.Domain,
 	spec *hypervisor.VirtualMachineDomainSpec,
 	exists bool,
 	claimed bool,
@@ -1214,12 +1297,12 @@ func (ctrl *VirtualMachineController) stopClaimed(
 			//
 			// That a guest powering itself off takes its domain with it is libvirt's default
 			// <on_poweroff>destroy</on_poweroff>, which nothing in the rendered definition overrides.
-			_, err := ctrl.askGuestToPowerOff(logger, client, machineUUID, name, request)
+			_, err := ctrl.askGuestToPowerOff(logger, client, identity, request)
 
 			return err
 		}
 
-		if err := client.Remove(libvirtdomain.Domain{Name: name, UUID: libvirtdomain.UUID(machineUUID, name)}); err != nil {
+		if err := client.Remove(identity); err != nil {
 			return fmt.Errorf("failed to remove domain %q: %w", name, err)
 		}
 	}
@@ -1237,14 +1320,14 @@ func (ctrl *VirtualMachineController) stopForShutdown(
 	r controller.ReaderWriter,
 	logger *zap.Logger,
 	client libvirtdomain.Client,
-	machineUUID uuid.UUID,
+	identity libvirtdomain.Domain,
 	spec *hypervisor.VirtualMachineDomainSpec,
 	exists bool,
 	claimed bool,
 	shutdown *nodeShutdown,
 ) error {
 	if exists && claimed && time.Now().Before(shutdown.forceAt) {
-		asked, err := ctrl.askGuestToPowerOff(logger, client, machineUUID, spec.Metadata().ID(), nodeShutdownStopRequest)
+		asked, err := ctrl.askGuestToPowerOff(logger, client, identity, nodeShutdownStopRequest)
 		if err != nil {
 			// Failing the pass would leave the force timer unarmed. The attempt is recorded instead,
 			// so the press is retried an interval from now rather than the guest only being
@@ -1268,7 +1351,7 @@ func (ctrl *VirtualMachineController) stopForShutdown(
 		logger.Warn("destroying the guest on the way down", zap.String("virtual_machine", spec.Metadata().ID()))
 	}
 
-	return ctrl.stopClaimed(ctx, r, logger, client, machineUUID, spec, exists, claimed, false, nodeShutdownStopRequest)
+	return ctrl.stopClaimed(ctx, r, logger, client, identity, spec, exists, claimed, false, nodeShutdownStopRequest)
 }
 
 func (ctrl *VirtualMachineController) gracefulStopRetryInterval() time.Duration {
@@ -1311,31 +1394,31 @@ func (ctrl *VirtualMachineController) nextPress(now time.Time) time.Time {
 // and asking every reconcile would say nothing new. It reports false for a guest which cannot be
 // asked at all.
 func (ctrl *VirtualMachineController) askGuestToPowerOff(
-	logger *zap.Logger, client libvirtdomain.Client, machineUUID uuid.UUID, name, request string,
+	logger *zap.Logger, client libvirtdomain.Client, identity libvirtdomain.Domain, request string,
 ) (bool, error) {
-	if previous, asked := ctrl.shutdownRequested[name]; asked && previous.request == request &&
+	if previous, asked := ctrl.shutdownRequested[identity.Name]; asked && previous.request == request &&
 		time.Since(previous.at) < ctrl.gracefulStopRetryInterval() {
 		return true, nil
 	}
 
-	if err := client.Shutdown(libvirtdomain.Domain{Name: name, UUID: libvirtdomain.UUID(machineUUID, name)}); err != nil {
+	if err := client.Shutdown(identity); err != nil {
 		if errors.Is(err, libvirtdomain.ErrDomainNotRunning) {
 			// A paused guest cannot be asked anything. Nothing was delivered; the attempt is still
 			// recorded so the retry interval, rather than every reconcile, asks again.
-			ctrl.shutdownRequested[name] = shutdownPress{request: request, at: time.Now()}
+			ctrl.shutdownRequested[identity.Name] = shutdownPress{request: request, at: time.Now()}
 
-			logger.Warn("guest cannot be asked to power off", zap.String("virtual_machine", name), zap.Error(err))
+			logger.Warn("guest cannot be asked to power off", zap.String("virtual_machine", identity.Name), zap.Error(err))
 
 			return false, nil
 		}
 
-		return false, fmt.Errorf("failed to ask domain %q to power off: %w", name, err)
+		return false, fmt.Errorf("failed to ask domain %q to power off: %w", identity.Name, err)
 	}
 
 	// Recorded only once libvirt has taken the request, so an ask which failed is asked again.
-	ctrl.shutdownRequested[name] = shutdownPress{request: request, at: time.Now()}
+	ctrl.shutdownRequested[identity.Name] = shutdownPress{request: request, at: time.Now()}
 
-	logger.Info("asked the guest to power itself off", zap.String("virtual_machine", name))
+	logger.Info("asked the guest to power itself off", zap.String("virtual_machine", identity.Name))
 
 	return true, nil
 }

@@ -65,6 +65,19 @@ func (c *Connector) openWithTimeout(ctx context.Context, timeout time.Duration) 
 	return c.OpenConn(sessionCtx, conn, cancel)
 }
 
+// migrationOperationTimeout bounds a migration session, during which the guest memory crosses the network.
+const migrationOperationTimeout = 30 * time.Minute
+
+// OpenMigration opens a session with the budget a live migration needs.
+func (c *Connector) OpenMigration(ctx context.Context) (Client, error) {
+	return c.openWithTimeout(ctx, migrationOperationTimeout)
+}
+
+// DialDaemon connects to the QEMU daemon socket, for relaying another host's daemon to it.
+func (c *Connector) DialDaemon(ctx context.Context) (net.Conn, error) {
+	return (&net.Dialer{}).DialContext(ctx, "unix", c.socket)
+}
+
 // OpenPersistent opens one inventory session for an event-driven controller.
 // Only connection establishment is time-bounded; the caller closes the session.
 func (c *Connector) OpenPersistent(ctx context.Context) (Client, error) {
@@ -143,7 +156,7 @@ type GuestInterface struct {
 }
 
 // Client represents one bounded reconciliation session; callers must Close it.
-type Client interface {
+type Client interface { //nolint:interfacebloat // one session carries every operation on a domain
 	Domains() ([]Domain, error)
 	Active(Domain) (bool, error)
 	Info(Domain) (Info, error)
@@ -152,6 +165,11 @@ type Client interface {
 	Shutdown(Domain) error
 	Reboot(Domain) error
 	Remove(Domain) error
+	Adoptable(Domain, string) (bool, error)
+	Migrate(Domain, MigrateOptions) error
+	AbortMigration(Domain) error
+	JobStats(Domain) (JobStats, error)
+	CompletedJobStats(Domain) (JobStats, error)
 	Close()
 }
 
@@ -159,6 +177,7 @@ type domainRPC interface {
 	listRPC
 	definitionRPC
 	lifecycleRPC
+	migrationRPC
 }
 
 type listRPC interface {
@@ -182,6 +201,14 @@ type lifecycleRPC interface {
 	DomainHasManagedSaveImage(libvirt.Domain, uint32) (int32, error)
 	DomainManagedSaveRemove(libvirt.Domain, uint32) error
 	DomainUndefineFlags(libvirt.Domain, libvirt.DomainUndefineFlagsValues) error
+}
+
+// migrationRPC is what migrating a domain, aborting it and reading its job asks of libvirt.
+type migrationRPC interface {
+	DomainMigratePerform3Params(libvirt.Domain, libvirt.OptString, []libvirt.TypedParam, []byte, libvirt.DomainMigrateFlags) ([]byte, error)
+	DomainMigrateSetMaxDowntime(libvirt.Domain, uint64, uint32) error
+	DomainAbortJob(libvirt.Domain) error
+	DomainGetJobStats(libvirt.Domain, libvirt.DomainGetJobStatsFlags) (int32, []libvirt.TypedParam, error)
 }
 
 type client struct {

@@ -23,6 +23,8 @@ type VirtualMachineConfig interface {
 
 	// Profile names the guest hardware profile; omission selects the builtin host profile.
 	Profile() optional.Optional[string]
+	// UUID is the UUID the virtual machine declares for its domain; omission derives it from the host.
+	UUID() optional.Optional[string]
 	// PowerState the virtual machine is driven towards.
 	PowerState() hypervisorhelpers.PowerState
 	// CPU settings; never nil.

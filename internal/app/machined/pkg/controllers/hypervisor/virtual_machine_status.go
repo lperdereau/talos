@@ -13,7 +13,6 @@ import (
 
 	"github.com/cosi-project/runtime/pkg/controller"
 	"github.com/cosi-project/runtime/pkg/safe"
-	"github.com/google/uuid"
 	"github.com/siderolabs/gen/optional"
 	"github.com/siderolabs/gen/xslices"
 	"go.uber.org/zap"
@@ -22,7 +21,6 @@ import (
 	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/hypervisor/internal/placement"
 	vmprofile "github.com/siderolabs/talos/internal/app/machined/pkg/controllers/hypervisor/internal/profile"
 	machineruntime "github.com/siderolabs/talos/internal/app/machined/pkg/runtime"
-	libvirtdomain "github.com/siderolabs/talos/internal/pkg/libvirt/domain"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
@@ -202,8 +200,6 @@ func (ctrl *VirtualMachineStatusController) reconcile(ctx context.Context, runti
 		return err
 	}
 
-	machineUUID, machineErr := getMachineUUID(ctx, runtime)
-
 	// The stop mode reported is the one the domain spec carries, not the one recorded: a stop the
 	// controller demands of a definition it cannot render is forced, whatever was asked for.
 	definitions, err := listVirtualMachineDomainSpecs(ctx, runtime)
@@ -247,7 +243,9 @@ func (ctrl *VirtualMachineStatusController) reconcile(ctx context.Context, runti
 				!definition.Metadata().Finalizers().Has((&VirtualMachineController{}).Name())
 		}
 
-		status := composeVirtualMachineStatus(&effective, stopMode, name, released, machineUUID, machineErr, renderErr, byName[name])
+		expectedUUID, uuidErr := expectedDomainUUID(ctx, runtime, definition, spec)
+
+		status := composeVirtualMachineStatus(&effective, stopMode, released, expectedUUID, uuidErr, renderErr, byName[name])
 		setVirtualMachineStatusGeneration(&status, &effective, generation, definition, rendered)
 
 		now := time.Now()
@@ -268,6 +266,14 @@ func (ctrl *VirtualMachineStatusController) reconcile(ctx context.Context, runti
 	}
 
 	return errors.Join(errs, safe.CleanupOutputs[*hypervisor.VirtualMachineStatus](ctx, runtime))
+}
+
+func expectedDomainUUID(ctx context.Context, reader controller.Reader, definition *hypervisor.VirtualMachineDomainSpec, spec *hypervisor.VirtualMachineSpec) (string, error) {
+	if definition != nil && definition.TypedSpec().UUID != "" {
+		return definition.TypedSpec().UUID, nil
+	}
+
+	return resolveDomainUUID(ctx, reader, spec.Metadata().ID(), spec.TypedSpec().UUID)
 }
 
 func setVirtualMachineStatusGeneration(status *hypervisor.VirtualMachineStatusSpec, effective *hypervisor.VirtualMachineSpecSpec,
@@ -326,11 +332,15 @@ func renderStage(err error) hypervisorhelpers.VirtualMachineStage {
 // released reports that the domain spec is stopped and VirtualMachineController holds no claim on
 // it: that controller lets go only once its own libvirt lookup finds the domain gone, so an absent
 // observation is then a finished stop rather than a scan which is failing.
-func composeVirtualMachineStatus(spec *hypervisor.VirtualMachineSpecSpec, stopMode, name string, released bool, machineUUID uuid.UUID,
-	machineErr, renderErr error, domain *hypervisor.VirtualMachineDomainStatus,
+func composeVirtualMachineStatus(spec *hypervisor.VirtualMachineSpecSpec, stopMode string, released bool, expectedUUID string,
+	uuidErr, renderErr error, domain *hypervisor.VirtualMachineDomainStatus,
 ) hypervisor.VirtualMachineStatusSpec {
 	desired := spec.PowerState
 	status := hypervisor.VirtualMachineStatusSpec{PowerState: hypervisorhelpers.VirtualMachinePowerStateUnknown}
+
+	if desired == hypervisorhelpers.PowerStateIncoming.String() || desired == hypervisorhelpers.PowerStateMigrated.String() {
+		return composeMigratingVirtualMachineStatus(domain)
+	}
 
 	if desired != hypervisorhelpers.VirtualMachinePowerStateRunning.String() &&
 		desired != hypervisorhelpers.VirtualMachinePowerStateStopped.String() {
@@ -341,15 +351,15 @@ func composeVirtualMachineStatus(spec *hypervisor.VirtualMachineSpecSpec, stopMo
 	}
 
 	switch {
-	case machineErr != nil:
-		status.Error = machineErr.Error()
+	case uuidErr != nil:
+		status.Error = uuidErr.Error()
 
 		return status
 	case domain == nil:
 		return composeUnobservedVirtualMachineStatus(desired, released, renderErr)
 	}
 
-	if domain.TypedSpec().UUID != libvirtdomain.UUID(machineUUID, name).String() {
+	if domain.TypedSpec().UUID != expectedUUID {
 		status.Stage = hypervisorhelpers.VirtualMachineStageError
 		status.Error = "domain name is occupied by another VM"
 
@@ -377,6 +387,22 @@ func composeVirtualMachineStatus(spec *hypervisor.VirtualMachineSpecSpec, stopMo
 	}
 
 	return reconcileVirtualMachinePower(spec.PowerState, stopMode, status)
+}
+
+// composeMigratingVirtualMachineStatus reports what libvirt observes of a migrating virtual machine, without an error.
+func composeMigratingVirtualMachineStatus(domain *hypervisor.VirtualMachineDomainStatus) hypervisor.VirtualMachineStatusSpec {
+	status := hypervisor.VirtualMachineStatusSpec{
+		PowerState: hypervisorhelpers.VirtualMachinePowerStateUnknown,
+		Stage:      hypervisorhelpers.VirtualMachineStageMigrating,
+	}
+
+	if domain != nil {
+		status.PowerState = domain.TypedSpec().PowerState
+		status.Interfaces = domain.TypedSpec().Interfaces
+		status.Addresses = flattenGuestAddresses(domain.TypedSpec().Interfaces)
+	}
+
+	return status
 }
 
 func composeUnobservedVirtualMachineStatus(desired string, released bool, renderErr error) hypervisor.VirtualMachineStatusSpec {

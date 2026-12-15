@@ -16,15 +16,19 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/cosi-project/runtime/pkg/controller"
 	"github.com/cosi-project/runtime/pkg/resource"
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
+	"github.com/google/uuid"
+	"github.com/siderolabs/gen/optional"
 	"go.uber.org/zap"
 
 	"github.com/siderolabs/talos/internal/pkg/cloudinit"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/storage"
 	"github.com/siderolabs/talos/pkg/machinery/storagehelpers"
@@ -32,8 +36,15 @@ import (
 
 const cloudInitOwners = ".cloud-init-owners"
 
+// each host of a shared pool links its own witness to a seed: the seed goes with the last witness.
+func seedOwnersDir(machine uuid.UUID) string {
+	return filepath.Join(cloudInitOwners, machine.String())
+}
+
 // CloudInitISOController builds immutable NoCloud seeds directly in storage pools.
-type CloudInitISOController struct{}
+type CloudInitISOController struct {
+	owners string
+}
 
 // Name implements controller.Controller.
 func (ctrl *CloudInitISOController) Name() string {
@@ -61,6 +72,12 @@ func (ctrl *CloudInitISOController) Inputs() []controller.Input {
 		{
 			Namespace: block.NamespaceName,
 			Type:      block.VolumeMountStatusType,
+			Kind:      controller.InputWeak,
+		},
+		{
+			Namespace: hardware.NamespaceName,
+			Type:      hardware.SystemInformationType,
+			ID:        optional.Some(hardware.SystemInformationID),
 			Kind:      controller.InputWeak,
 		},
 	}
@@ -96,6 +113,13 @@ func (ctrl *CloudInitISOController) Run(ctx context.Context, r controller.Runtim
 }
 
 func (ctrl *CloudInitISOController) reconcile(ctx context.Context, r controller.ReaderWriter) error {
+	machineUUID, err := getMachineUUID(ctx, r)
+	if err != nil {
+		return err
+	}
+
+	ctrl.owners = seedOwnersDir(machineUUID)
+
 	specs, err := safe.ReaderListAll[*hypervisor.CloudInitSpec](ctx, r)
 	if err != nil {
 		return err
@@ -268,7 +292,7 @@ func (ctrl *CloudInitISOController) produce(ctx context.Context, r controller.Re
 		return err
 	}
 
-	retained, err := retainSeedDuringPoolOutage(ctx, r, old, pool)
+	retained, err := retainSeedDuringPoolOutage(ctx, r, old, pool, ctrl.owners)
 	if err != nil || retained {
 		return err
 	}
@@ -299,7 +323,7 @@ func seedBackingWithdrawn(old *hypervisor.CloudInitStatus, pool *storage.Storage
 }
 
 // retainSeedDuringPoolOutage preserves only a complete witnessed seed on the same live backing.
-func retainSeedDuringPoolOutage(ctx context.Context, r controller.Reader, old *hypervisor.CloudInitStatus, pool *storage.StoragePoolStatus) (bool, error) {
+func retainSeedDuringPoolOutage(ctx context.Context, r controller.Reader, old *hypervisor.CloudInitStatus, pool *storage.StoragePoolStatus, owners string) (bool, error) {
 	if old == nil || old.TypedSpec().Digest == "" || pool == nil {
 		return false, nil
 	}
@@ -313,7 +337,7 @@ func retainSeedDuringPoolOutage(ctx context.Context, r controller.Reader, old *h
 		return false, err
 	}
 
-	return mount != nil && mount.Metadata().Phase() == resource.PhaseRunning && checkOwnedISO(old.TypedSpec()) == nil, nil
+	return mount != nil && mount.Metadata().Phase() == resource.PhaseRunning && checkOwnedISO(old.TypedSpec(), owners) == nil, nil
 }
 
 // holdSeedPool fences backing mutation before publication can inspect or create files.
@@ -388,7 +412,7 @@ func (ctrl *CloudInitISOController) produceSeed(
 		}
 
 		if old.TypedSpec().Digest != "" {
-			if err := checkOwnedISO(old.TypedSpec()); err != nil {
+			if err := checkOwnedISO(old.TypedSpec(), ctrl.owners); err != nil {
 				// Withdraw admission before retiring a missing or changed incarnation.
 				if _, teardownErr := r.Teardown(ctx, old.Metadata()); teardownErr != nil {
 					return teardownErr
@@ -443,7 +467,7 @@ func (ctrl *CloudInitISOController) reserveAndBuildSeed(
 	}
 	defer root.Close() //nolint:errcheck
 
-	if err := publishSeed(ctx, root, pool.TypedSpec().TargetPath, name, seed); err != nil {
+	if err := publishSeed(ctx, root, pool.TypedSpec().TargetPath, name, seed, ctrl.owners); err != nil {
 		return err
 	}
 
@@ -474,12 +498,14 @@ func (ctrl *CloudInitISOController) ready(ctx context.Context, r controller.Read
 
 // publishSeed uses a private hard link to prove ownership across failed publication and restarts.
 // A matching digest alone never authorizes adoption of an existing file.
-func publishSeed(ctx context.Context, root *os.Root, path, name string, seed *hypervisor.CloudInitSpecSpec) error {
-	if err := root.Mkdir(cloudInitOwners, 0o700); err != nil && !errors.Is(err, fs.ErrExist) {
+//
+// A regular file another host published under the same name is shared, as the name is derived from the seed contents.
+func publishSeed(ctx context.Context, root *os.Root, path, name string, seed *hypervisor.CloudInitSpecSpec, owners string) error {
+	if err := root.MkdirAll(owners, 0o700); err != nil {
 		return err
 	}
 
-	witness := filepath.Join(cloudInitOwners, name)
+	witness := filepath.Join(owners, name)
 
 	owned, err := sameInode(root, witness, name)
 	if err != nil {
@@ -489,15 +515,19 @@ func publishSeed(ctx context.Context, root *os.Root, path, name string, seed *hy
 	if owned {
 		// A prior attempt may have linked both names but failed a directory sync.
 		// Repeat both durability barriers before admitting the recovered publication.
-		if err := syncDirectory(root, cloudInitOwners); err != nil {
+		if err := syncDirectory(root, owners); err != nil {
 			return err
 		}
 
 		return syncDirectory(root, ".")
 	}
 
-	if _, err := root.Lstat(name); err == nil {
-		return fmt.Errorf("refusing foreign cloud-init ISO collision %q: %w", name, fs.ErrExist)
+	if info, err := root.Lstat(name); err == nil {
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("refusing foreign cloud-init ISO collision %q: %w", name, fs.ErrExist)
+		}
+
+		return shareSeed(root, witness, name)
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
@@ -514,9 +544,21 @@ func publishSeed(ctx context.Context, root *os.Root, path, name string, seed *hy
 	return linkSeedPublication(ctx, root, witness, name)
 }
 
+func shareSeed(root *os.Root, witness, name string) error {
+	if err := root.Remove(witness); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+
+	if err := root.Link(name, witness); err != nil {
+		return err
+	}
+
+	return syncDirectory(root, filepath.Dir(witness))
+}
+
 // linkSeedPublication makes the private witness durable before linking and syncing the final name.
 func linkSeedPublication(ctx context.Context, root *os.Root, witness, name string) error {
-	if err := syncDirectory(root, cloudInitOwners); err != nil {
+	if err := syncDirectory(root, filepath.Dir(witness)); err != nil {
 		return err
 	}
 
@@ -589,7 +631,7 @@ func (ctrl *CloudInitISOController) retire(ctx context.Context, r controller.Rea
 			return r.Destroy(ctx, status.Metadata())
 		}
 
-		if err := removeRetiredISO(spec); err != nil {
+		if err := removeRetiredISO(spec, ctrl.owners); err != nil {
 			return err
 		}
 	}
@@ -607,14 +649,14 @@ func (ctrl *CloudInitISOController) retireReplacedSeed(ctx context.Context, r co
 	return r.Destroy(ctx, old.Metadata())
 }
 
-func checkOwnedISO(spec *hypervisor.CloudInitStatusSpec) error {
+func checkOwnedISO(spec *hypervisor.CloudInitStatusSpec, owners string) error {
 	root, err := os.OpenRoot(spec.Path)
 	if err != nil {
 		return err
 	}
 	defer root.Close() //nolint:errcheck
 
-	owned, err := sameInode(root, filepath.Join(cloudInitOwners, spec.Name), spec.Name)
+	owned, err := sameInode(root, filepath.Join(owners, spec.Name), spec.Name)
 	if err != nil {
 		return err
 	}
@@ -640,21 +682,21 @@ func checkOwnedISO(spec *hypervisor.CloudInitStatusSpec) error {
 	return nil
 }
 
-func removeRetiredISO(spec *hypervisor.CloudInitStatusSpec) error {
+func removeRetiredISO(spec *hypervisor.CloudInitStatusSpec, owners string) error {
 	root, err := os.OpenRoot(spec.Path)
 	if err != nil {
 		return err
 	}
 	defer root.Close() //nolint:errcheck
 
-	witness := filepath.Join(cloudInitOwners, spec.Name)
+	witness := filepath.Join(owners, spec.Name)
 
 	owned, err := sameInode(root, witness, spec.Name)
 	if err != nil {
 		return err
 	}
 
-	if err := removeRetiredSeedName(root, spec.Name, owned); err != nil {
+	if err := retireSeedName(root, spec.Name, owned); err != nil {
 		return err
 	}
 
@@ -662,19 +704,46 @@ func removeRetiredISO(spec *hypervisor.CloudInitStatusSpec) error {
 		return err
 	}
 
-	if err := syncDirectory(root, cloudInitOwners); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	if err := syncDirectory(root, owners); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 
 	return nil
 }
 
+func retireSeedName(root *os.Root, name string, owned bool) error {
+	if !owned {
+		return removeRetiredSeedName(root, name, false)
+	}
+
+	sole, err := soleOwner(root, name)
+	if err != nil || !sole {
+		return err
+	}
+
+	return removeRetiredSeedName(root, name, true)
+}
+
+// soleOwner reports whether the seed has no link left but its name and this host's witness.
+func soleOwner(root *os.Root, name string) (bool, error) {
+	info, err := root.Lstat(name)
+	if err != nil {
+		return false, err
+	}
+
+	stat, ok := info.Sys().(*syscall.Stat_t)
+	if !ok {
+		return false, errors.New("cannot count the links of a cloud-init ISO")
+	}
+
+	return stat.Nlink <= 2, nil
+}
+
 // removeRetiredSeedName refuses foreign files and syncs removal of an owned publication before witness cleanup.
 func removeRetiredSeedName(root *os.Root, name string, owned bool) error {
 	if !owned {
-		if _, err := root.Lstat(name); err == nil {
-			return fmt.Errorf("refusing to delete foreign ISO %q", name)
-		} else if !errors.Is(err, fs.ErrNotExist) {
+		// a seed without a witness of this host may be another host's, which still uses it
+		if _, err := root.Lstat(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
 	} else {

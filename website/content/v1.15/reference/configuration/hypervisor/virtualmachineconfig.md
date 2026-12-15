@@ -138,6 +138,9 @@ guest:
     # qemu-guest-agent settings.
     agent:
         enabled: true # Attach the qemu-guest-agent virtio-serial channel to the domain.
+
+# # UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID.
+# uuid: c737f778-82a1-48dd-990b-67901031bcc5
 {{< /highlight >}}
 
 
@@ -145,6 +148,9 @@ guest:
 |-------|------|-------------|----------|
 |`name` |string |Name of the virtual machine.<br><br>Must be between 1 and 63 characters long, and can only contain ASCII letters,<br>digits and hyphens. It is the ID used to address the virtual machine over the API.  | |
 |`profile` |string |Guest hardware profile name. Omission selects builtin `host`. Profile edits<br>affect the next guest boot; custom names require a VirtualMachineProfileConfig.  | |
+|`uuid` |string |UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID.<br>It must be in lowercase canonical form, and not the nil UUID.<br><br>Optional; omission derives it from the host and the name. `talosctl hypervisor migrate` sets it<br>on the destination, so that a virtual machine keeps its UUID when it moves.<br><br>The UUID of a running virtual machine cannot be changed: the virtual machine is reported in error<br>and left untouched until the previous UUID is restored. Stop the virtual machine to change it. <details><summary>Show example(s)</summary>{{< highlight yaml >}}
+uuid: c737f778-82a1-48dd-990b-67901031bcc5
+{{< /highlight >}}</details> | |
 |`powerState` |PowerState |Power state the virtual machine is driven towards.  |`running`<br />`stopped`<br />`suspended`<br /> |
 |`cpu` |<a href="#VirtualMachineConfig.cpu">VirtualMachineCPU</a> |Processor settings for the virtual machine.  | |
 |`memory` |<a href="#VirtualMachineConfig.memory">VirtualMachineMemory</a> |Memory settings for the virtual machine.  | |

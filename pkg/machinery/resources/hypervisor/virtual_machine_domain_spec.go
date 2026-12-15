@@ -45,6 +45,8 @@ type VirtualMachineDomainSpecSpec struct {
 	StopMode string `yaml:"stopMode" protobuf:"6"`
 	// StopRequest identifies the immutable stop whose shutdown delivery is being tracked.
 	StopRequest string `yaml:"stopRequest,omitempty" protobuf:"7"`
+	// UUID is the identity of the domain: the declared one, or else derived from the host and the name.
+	UUID string `yaml:"uuid,omitempty" protobuf:"8"`
 }
 
 // NewVirtualMachineDomainSpec initializes a VirtualMachineDomainSpec resource.

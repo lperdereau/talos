@@ -152,6 +152,9 @@ func TestVMHealth(t *testing.T) {
 			Stage: hypervisorhelpers.VirtualMachineStageReady, PowerState: hypervisorhelpers.VirtualMachinePowerStateRunning, Error: "boom",
 		}), vmHealthError},
 		{"pending", newVMStatus("x", hypervisor.VirtualMachineStatusSpec{Stage: hypervisorhelpers.VirtualMachineStagePending}), vmHealthPending},
+		{"migrating", newVMStatus("x", hypervisor.VirtualMachineStatusSpec{
+			Stage: hypervisorhelpers.VirtualMachineStageMigrating, PowerState: hypervisorhelpers.VirtualMachinePowerStateRunning,
+		}), vmHealthPending},
 		{"unobserved", newVMStatus("x", hypervisor.VirtualMachineStatusSpec{}), vmHealthUnknown},
 		{"ready running", newVMStatus("x", hypervisor.VirtualMachineStatusSpec{
 			Stage: hypervisorhelpers.VirtualMachineStageReady, PowerState: hypervisorhelpers.VirtualMachinePowerStateRunning,

@@ -122,13 +122,24 @@ type domainRecord struct {
 	interfaces  []libvirt.DomainInterface
 	lookupError libvirt.ErrorNumber
 	inactive    bool
+	persistent  bool
 	// requestError is what libvirt answers a power button press with.
 	requestError libvirt.ErrorNumber
+	// downtimeError is what libvirt answers a maximum downtime change with, and abortError what it
+	// answers a job abort with.
+	downtimeError, abortError libvirt.ErrorNumber
+	// job and completedJob are what libvirt answers a read of the statistics of the running job, and
+	// of the completed one, with.
+	job, completedJob jobRecord
 }
 
 type domainWireFixture struct {
-	records map[string]domainRecord
-	calls   []uint32
+	records    map[string]domainRecord
+	calls      []uint32
+	migrations []migrationCall
+	downtimes  []downtimeCall
+	aborts     []string
+	jobReads   []jobRead
 }
 
 func decodeString(payload []byte) string {
@@ -180,6 +191,10 @@ func (f *domainWireFixture) handle(conn net.Conn, call []byte) error {
 	procedure := binary.BigEndian.Uint32(call[8:12])
 	f.calls = append(f.calls, procedure)
 
+	if handled, err := f.handleMigration(conn, call, procedure); handled {
+		return err
+	}
+
 	var payload []byte
 
 	switch procedure {
@@ -195,10 +210,8 @@ func (f *domainWireFixture) handle(conn net.Conn, call []byte) error {
 	case 353: // DOMAIN_INTERFACE_ADDRESSES
 		name := decodeString(call[24:])
 		payload = encodeGuestInterfaces(f.records[name].interfaces)
-	case 150: // DOMAIN_IS_ACTIVE
-		payload = binary.BigEndian.AppendUint32(nil, f.activeFlag(call))
-	case 151: // DOMAIN_IS_PERSISTENT
-		payload = binary.BigEndian.AppendUint32(nil, 0)
+	case 150, 151: // DOMAIN_IS_ACTIVE, DOMAIN_IS_PERSISTENT
+		payload = binary.BigEndian.AppendUint32(nil, f.stateFlag(procedure, call))
 	case 12: // DOMAIN_DESTROY
 		name := decodeString(call[24:])
 		delete(f.records, name)
@@ -228,6 +241,19 @@ func (f *domainWireFixture) activeFlag(call []byte) uint32 {
 	}
 
 	return 1
+}
+
+// stateFlag answers DOMAIN_IS_ACTIVE and DOMAIN_IS_PERSISTENT from the record.
+func (f *domainWireFixture) stateFlag(procedure uint32, call []byte) uint32 {
+	if procedure == 150 {
+		return f.activeFlag(call)
+	}
+
+	if f.records[decodeString(call[24:])].persistent {
+		return 1
+	}
+
+	return 0
 }
 
 // deliverRequest answers a request which is delivered rather than obeyed: the domain stays exactly

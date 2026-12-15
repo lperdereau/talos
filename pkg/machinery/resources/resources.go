@@ -110,6 +110,7 @@ func All() []meta.ResourceWithRD {
 		&hypervisor.VirtualMachinePowerOverride{},
 		&hypervisor.VirtualMachineLifecycle{},
 		&hypervisor.VirtualMachineCPUPlacement{},
+		&hypervisor.VirtualMachineMigrationStatus{},
 		&block.FSScrubSchedule{},
 		&block.FSScrubStatus{},
 		&cluster.Affiliate{},

@@ -18,6 +18,7 @@ import (
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/cosi-project/runtime/pkg/state/impl/inmem"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -45,6 +46,10 @@ func turnState(t *testing.T, vms ...string) state.State {
 		vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, name)
 		vm.TypedSpec().PowerState = "running"
 		require.NoError(t, st.Create(t.Context(), vm))
+
+		definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+		definition.TypedSpec().UUID = domain.UUID(uuid.MustParse(system.TypedSpec().UUID), name).String()
+		require.NoError(t, st.Create(t.Context(), definition))
 	}
 
 	return st

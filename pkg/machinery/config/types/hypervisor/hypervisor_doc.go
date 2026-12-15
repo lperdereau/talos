@@ -94,6 +94,13 @@ func (VirtualMachineConfigV1Alpha1) Doc() *encoder.Doc {
 				Comments:    [3]string{"" /* encoder.HeadComment */, "Guest hardware profile name. Omission selects builtin `host`. Profile edits" /* encoder.LineComment */, "" /* encoder.FootComment */},
 			},
 			{
+				Name:        "uuid",
+				Type:        "string",
+				Note:        "",
+				Description: "UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID.\nIt must be in lowercase canonical form, and not the nil UUID.\n\nOptional; omission derives it from the host and the name. `talosctl hypervisor migrate` sets it\non the destination, so that a virtual machine keeps its UUID when it moves.\n\nThe UUID of a running virtual machine cannot be changed: the virtual machine is reported in error\nand left untouched until the previous UUID is restored. Stop the virtual machine to change it.",
+				Comments:    [3]string{"" /* encoder.HeadComment */, "UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID." /* encoder.LineComment */, "" /* encoder.FootComment */},
+			},
+			{
 				Name:        "powerState",
 				Type:        "PowerState",
 				Note:        "",
@@ -165,6 +172,8 @@ func (VirtualMachineConfigV1Alpha1) Doc() *encoder.Doc {
 	}
 
 	doc.AddExample("", exampleVirtualMachineConfigV1Alpha1())
+
+	doc.Fields[3].AddExample("", "c737f778-82a1-48dd-990b-67901031bcc5")
 
 	return doc
 }

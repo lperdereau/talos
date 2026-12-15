@@ -184,6 +184,7 @@ VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.Memory.NUMA.Mode
 VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.Memory.NUMA.Nodes
 VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.PowerState
 VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.Profile
+VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.UUID
 VirtualMachineSpecs.hypervisor.talos.dev VirtualMachineSpecSpec.Video.Model
 VolumeConfigs.block.talos.dev VolumeConfigSpec.Encryption.Cipher
 VolumeConfigs.block.talos.dev VolumeConfigSpec.Encryption.Keys[].KMSEndpoint

@@ -3194,6 +3194,13 @@
           "markdownDescription": "Guest hardware profile name. Omission selects builtin `host`. Profile edits\naffect the next guest boot; custom names require a VirtualMachineProfileConfig.",
           "x-intellij-html-description": "\u003cp\u003eGuest hardware profile name. Omission selects builtin \u003ccode\u003ehost\u003c/code\u003e. Profile edits\naffect the next guest boot; custom names require a VirtualMachineProfileConfig.\u003c/p\u003e\n"
         },
+        "uuid": {
+          "type": "string",
+          "title": "uuid",
+          "description": "UUID of the virtual machine’s domain, which the guest reads as its SMBIOS UUID.\nIt must be in lowercase canonical form, and not the nil UUID.\n\nOptional; omission derives it from the host and the name. talosctl hypervisor migrate sets it\non the destination, so that a virtual machine keeps its UUID when it moves.\n\nThe UUID of a running virtual machine cannot be changed: the virtual machine is reported in error\nand left untouched until the previous UUID is restored. Stop the virtual machine to change it.\n",
+          "markdownDescription": "UUID of the virtual machine's domain, which the guest reads as its SMBIOS UUID.\nIt must be in lowercase canonical form, and not the nil UUID.\n\nOptional; omission derives it from the host and the name. `talosctl hypervisor migrate` sets it\non the destination, so that a virtual machine keeps its UUID when it moves.\n\nThe UUID of a running virtual machine cannot be changed: the virtual machine is reported in error\nand left untouched until the previous UUID is restored. Stop the virtual machine to change it.",
+          "x-intellij-html-description": "\u003cp\u003eUUID of the virtual machine\u0026rsquo;s domain, which the guest reads as its SMBIOS UUID.\nIt must be in lowercase canonical form, and not the nil UUID.\u003c/p\u003e\n\n\u003cp\u003eOptional; omission derives it from the host and the name. \u003ccode\u003etalosctl hypervisor migrate\u003c/code\u003e sets it\non the destination, so that a virtual machine keeps its UUID when it moves.\u003c/p\u003e\n\n\u003cp\u003eThe UUID of a running virtual machine cannot be changed: the virtual machine is reported in error\nand left untouched until the previous UUID is restored. Stop the virtual machine to change it.\u003c/p\u003e\n"
+        },
         "powerState": {
           "enum": [
             "running",

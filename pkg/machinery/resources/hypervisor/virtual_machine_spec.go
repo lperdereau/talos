@@ -45,6 +45,8 @@ type VirtualMachineSpecSpec struct {
 	Video VirtualMachineVideoSpec `yaml:"video" protobuf:"10"`
 	// Profile names the guest hardware profile; empty selects the builtin host profile.
 	Profile string `yaml:"profile,omitempty" protobuf:"11"`
+	// UUID is the UUID the configuration declares for the domain; empty when it declares none.
+	UUID string `yaml:"uuid,omitempty" protobuf:"12"`
 }
 
 // VirtualMachineVideoSpec describes the virtual graphics device.

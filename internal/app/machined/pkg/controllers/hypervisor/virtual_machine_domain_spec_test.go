@@ -46,6 +46,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
 	"github.com/siderolabs/talos/pkg/machinery/resources/block"
 	"github.com/siderolabs/talos/pkg/machinery/resources/config"
+	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 	"github.com/siderolabs/talos/pkg/machinery/resources/storage"
 )
@@ -1913,10 +1914,17 @@ func TestVirtualMachineStaleDiskSuite(t *testing.T) {
 		Timeout: 15 * time.Second,
 		AfterSetup: func(suite *ctest.DefaultSuite) {
 			ctest.CPUPartitionReady(suite)
+			createSystemInformation(suite)
 			suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineProfileSpecController{}))
 			suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineDomainSpecController{}))
 		},
 	})
+}
+
+func createSystemInformation(suite *ctest.DefaultSuite) {
+	system := hardware.NewSystemInformation(hardware.SystemInformationID)
+	system.TypedSpec().UUID = machineUUID
+	suite.Create(system)
 }
 
 type copiedOutageFixture struct {
@@ -2586,6 +2594,7 @@ func TestVirtualMachineCloudInitDomainSuite(t *testing.T) {
 			Timeout: 30 * time.Second,
 			AfterSetup: func(s *ctest.DefaultSuite) {
 				ctest.CPUPartitionReady(s)
+				createSystemInformation(s)
 				s.Require().NoError(s.Runtime().RegisterController(&hypervisorctrl.CloudInitSpecController{}))
 
 				s.Require().NoError(s.Runtime().RegisterController(&hypervisorctrl.VirtualMachineProfileSpecController{}))

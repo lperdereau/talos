@@ -266,7 +266,7 @@ func vmHealthOf(status *hypervisor.VirtualMachineStatus) vmHealth {
 	switch {
 	case spec.Stage == hypervisorhelpers.VirtualMachineStageError || spec.Error != "":
 		return vmHealthError
-	case spec.Stage == hypervisorhelpers.VirtualMachineStagePending:
+	case spec.Stage == hypervisorhelpers.VirtualMachineStagePending, spec.Stage == hypervisorhelpers.VirtualMachineStageMigrating:
 		return vmHealthPending
 	case spec.Stage != hypervisorhelpers.VirtualMachineStageReady:
 		return vmHealthUnknown

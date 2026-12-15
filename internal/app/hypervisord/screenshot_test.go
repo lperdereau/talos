@@ -62,7 +62,7 @@ func createScreenshotVM(t *testing.T, st state.State) {
 
 	vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
 	vm.TypedSpec().PowerState = "running"
-	require.NoError(t, st.Create(t.Context(), vm))
+	createVM(t, st, vm)
 }
 
 func TestScreenshot(t *testing.T) {
@@ -384,7 +384,7 @@ func TestScreenshotPreconditions(t *testing.T) {
 			if tt.exists {
 				vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
 				vm.TypedSpec().PowerState = tt.power
-				require.NoError(t, st.Create(t.Context(), vm))
+				createVM(t, st, vm)
 			}
 
 			var options []hypervisord.ServiceOption

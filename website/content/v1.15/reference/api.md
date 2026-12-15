@@ -65,6 +65,100 @@ description: Talos gRPC API reference.
   
     - [DebugService](#machine.DebugService)
   
+- [resource/definitions/enums/enums.proto](#resource/definitions/enums/enums.proto)
+    - [BlockEncryptionKeyType](#talos.resource.definitions.enums.BlockEncryptionKeyType)
+    - [BlockEncryptionProviderType](#talos.resource.definitions.enums.BlockEncryptionProviderType)
+    - [BlockFSParameterType](#talos.resource.definitions.enums.BlockFSParameterType)
+    - [BlockFilesystemType](#talos.resource.definitions.enums.BlockFilesystemType)
+    - [BlockNFSLocking](#talos.resource.definitions.enums.BlockNFSLocking)
+    - [BlockNFSRecovery](#talos.resource.definitions.enums.BlockNFSRecovery)
+    - [BlockNFSSecurity](#talos.resource.definitions.enums.BlockNFSSecurity)
+    - [BlockNFSTransport](#talos.resource.definitions.enums.BlockNFSTransport)
+    - [BlockNFSVersion](#talos.resource.definitions.enums.BlockNFSVersion)
+    - [BlockVolumePhase](#talos.resource.definitions.enums.BlockVolumePhase)
+    - [BlockVolumeType](#talos.resource.definitions.enums.BlockVolumeType)
+    - [ContainersContainerDependencyCondition](#talos.resource.definitions.enums.ContainersContainerDependencyCondition)
+    - [ContainersContainerHealth](#talos.resource.definitions.enums.ContainersContainerHealth)
+    - [ContainersContainerImagePhase](#talos.resource.definitions.enums.ContainersContainerImagePhase)
+    - [ContainersContainerInstancePhase](#talos.resource.definitions.enums.ContainersContainerInstancePhase)
+    - [ContainersContainerRestartPolicy](#talos.resource.definitions.enums.ContainersContainerRestartPolicy)
+    - [ContainersContainerState](#talos.resource.definitions.enums.ContainersContainerState)
+    - [CriImageCacheCopyStatus](#talos.resource.definitions.enums.CriImageCacheCopyStatus)
+    - [CriImageCacheStatus](#talos.resource.definitions.enums.CriImageCacheStatus)
+    - [EtcdMembershipPhase](#talos.resource.definitions.enums.EtcdMembershipPhase)
+    - [HypervisorCloudInitPhase](#talos.resource.definitions.enums.HypervisorCloudInitPhase)
+    - [HypervisorContentLibraryPhase](#talos.resource.definitions.enums.HypervisorContentLibraryPhase)
+    - [HypervisorVirtualMachineDiskPhase](#talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase)
+    - [HypervisorhelpersPowerState](#talos.resource.definitions.enums.HypervisorhelpersPowerState)
+    - [HypervisorhelpersVirtualMachineDiskBus](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskBus)
+    - [HypervisorhelpersVirtualMachineDiskFormat](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskFormat)
+    - [HypervisorhelpersVirtualMachineDiskType](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskType)
+    - [HypervisorhelpersVirtualMachineFirmwareType](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineFirmwareType)
+    - [HypervisorhelpersVirtualMachineInterfaceAttachment](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineInterfaceAttachment)
+    - [HypervisorhelpersVirtualMachineMigrationPhase](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase)
+    - [HypervisorhelpersVirtualMachineMigrationRole](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole)
+    - [HypervisorhelpersVirtualMachineNUMAMode](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineNUMAMode)
+    - [HypervisorhelpersVirtualMachinePowerState](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState)
+    - [HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy)
+    - [HypervisorhelpersVirtualMachineProfileCPUMode](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode)
+    - [HypervisorhelpersVirtualMachineProfilePITTickPolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy)
+    - [HypervisorhelpersVirtualMachineProfileRTCTickPolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy)
+    - [HypervisorhelpersVirtualMachineStage](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage)
+    - [KubespanPeerState](#talos.resource.definitions.enums.KubespanPeerState)
+    - [MachineType](#talos.resource.definitions.enums.MachineType)
+    - [NethelpersADLACPActive](#talos.resource.definitions.enums.NethelpersADLACPActive)
+    - [NethelpersADSelect](#talos.resource.definitions.enums.NethelpersADSelect)
+    - [NethelpersARPAllTargets](#talos.resource.definitions.enums.NethelpersARPAllTargets)
+    - [NethelpersARPValidate](#talos.resource.definitions.enums.NethelpersARPValidate)
+    - [NethelpersAddressFlag](#talos.resource.definitions.enums.NethelpersAddressFlag)
+    - [NethelpersAddressSortAlgorithm](#talos.resource.definitions.enums.NethelpersAddressSortAlgorithm)
+    - [NethelpersAutoHostnameKind](#talos.resource.definitions.enums.NethelpersAutoHostnameKind)
+    - [NethelpersBGPSessionState](#talos.resource.definitions.enums.NethelpersBGPSessionState)
+    - [NethelpersBondMode](#talos.resource.definitions.enums.NethelpersBondMode)
+    - [NethelpersBondXmitHashPolicy](#talos.resource.definitions.enums.NethelpersBondXmitHashPolicy)
+    - [NethelpersClientIdentifier](#talos.resource.definitions.enums.NethelpersClientIdentifier)
+    - [NethelpersConntrackState](#talos.resource.definitions.enums.NethelpersConntrackState)
+    - [NethelpersDNSProtocol](#talos.resource.definitions.enums.NethelpersDNSProtocol)
+    - [NethelpersDuplex](#talos.resource.definitions.enums.NethelpersDuplex)
+    - [NethelpersFailOverMAC](#talos.resource.definitions.enums.NethelpersFailOverMAC)
+    - [NethelpersFamily](#talos.resource.definitions.enums.NethelpersFamily)
+    - [NethelpersICMPType](#talos.resource.definitions.enums.NethelpersICMPType)
+    - [NethelpersLACPRate](#talos.resource.definitions.enums.NethelpersLACPRate)
+    - [NethelpersLinkType](#talos.resource.definitions.enums.NethelpersLinkType)
+    - [NethelpersMacvlanMode](#talos.resource.definitions.enums.NethelpersMacvlanMode)
+    - [NethelpersMatchOperator](#talos.resource.definitions.enums.NethelpersMatchOperator)
+    - [NethelpersNfTablesChainHook](#talos.resource.definitions.enums.NethelpersNfTablesChainHook)
+    - [NethelpersNfTablesChainPriority](#talos.resource.definitions.enums.NethelpersNfTablesChainPriority)
+    - [NethelpersNfTablesVerdict](#talos.resource.definitions.enums.NethelpersNfTablesVerdict)
+    - [NethelpersOperationalState](#talos.resource.definitions.enums.NethelpersOperationalState)
+    - [NethelpersPort](#talos.resource.definitions.enums.NethelpersPort)
+    - [NethelpersPrimaryReselect](#talos.resource.definitions.enums.NethelpersPrimaryReselect)
+    - [NethelpersProtocol](#talos.resource.definitions.enums.NethelpersProtocol)
+    - [NethelpersRouteFlag](#talos.resource.definitions.enums.NethelpersRouteFlag)
+    - [NethelpersRouteProtocol](#talos.resource.definitions.enums.NethelpersRouteProtocol)
+    - [NethelpersRouteType](#talos.resource.definitions.enums.NethelpersRouteType)
+    - [NethelpersRoutingRuleAction](#talos.resource.definitions.enums.NethelpersRoutingRuleAction)
+    - [NethelpersRoutingTable](#talos.resource.definitions.enums.NethelpersRoutingTable)
+    - [NethelpersScope](#talos.resource.definitions.enums.NethelpersScope)
+    - [NethelpersVLANProtocol](#talos.resource.definitions.enums.NethelpersVLANProtocol)
+    - [NethelpersWOLMode](#talos.resource.definitions.enums.NethelpersWOLMode)
+    - [NetworkConfigLayer](#talos.resource.definitions.enums.NetworkConfigLayer)
+    - [NetworkOperator](#talos.resource.definitions.enums.NetworkOperator)
+    - [RuntimeFIPSState](#talos.resource.definitions.enums.RuntimeFIPSState)
+    - [RuntimeKernelModuleState](#talos.resource.definitions.enums.RuntimeKernelModuleState)
+    - [RuntimeKernelModuleType](#talos.resource.definitions.enums.RuntimeKernelModuleType)
+    - [RuntimeLockdownState](#talos.resource.definitions.enums.RuntimeLockdownState)
+    - [RuntimeMachineStage](#talos.resource.definitions.enums.RuntimeMachineStage)
+    - [RuntimeSELinuxState](#talos.resource.definitions.enums.RuntimeSELinuxState)
+    - [RuntimeUnattendedInstallPhase](#talos.resource.definitions.enums.RuntimeUnattendedInstallPhase)
+    - [StorageLVMLogicalVolumeType](#talos.resource.definitions.enums.StorageLVMLogicalVolumeType)
+    - [StorageMDArrayPhase](#talos.resource.definitions.enums.StorageMDArrayPhase)
+    - [StorageMDLevel](#talos.resource.definitions.enums.StorageMDLevel)
+    - [StorageMDMetadata](#talos.resource.definitions.enums.StorageMDMetadata)
+    - [StorageStoragePoolPhase](#talos.resource.definitions.enums.StorageStoragePoolPhase)
+    - [StorageStoragePoolVolumeCopyPhase](#talos.resource.definitions.enums.StorageStoragePoolVolumeCopyPhase)
+    - [StorageStoragePoolVolumePhase](#talos.resource.definitions.enums.StorageStoragePoolVolumePhase)
+  
 - [machine/hypervisor.proto](#machine/hypervisor.proto)
     - [ConsoleAttach](#machine.ConsoleAttach)
     - [ConsoleRequest](#machine.ConsoleRequest)
@@ -72,6 +166,15 @@ description: Talos gRPC API reference.
     - [VNCAttach](#machine.VNCAttach)
     - [VNCRequest](#machine.VNCRequest)
     - [VNCResponse](#machine.VNCResponse)
+    - [VirtualMachineMigrateAbortRequest](#machine.VirtualMachineMigrateAbortRequest)
+    - [VirtualMachineMigrateAbortResponse](#machine.VirtualMachineMigrateAbortResponse)
+    - [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress)
+    - [VirtualMachineMigrateEndRequest](#machine.VirtualMachineMigrateEndRequest)
+    - [VirtualMachineMigrateEndResponse](#machine.VirtualMachineMigrateEndResponse)
+    - [VirtualMachineMigrateIncomingRequest](#machine.VirtualMachineMigrateIncomingRequest)
+    - [VirtualMachineMigrateIncomingResponse](#machine.VirtualMachineMigrateIncomingResponse)
+    - [VirtualMachineMigrateRequest](#machine.VirtualMachineMigrateRequest)
+    - [VirtualMachineMigrateResponse](#machine.VirtualMachineMigrateResponse)
     - [VirtualMachineRebootRequest](#machine.VirtualMachineRebootRequest)
     - [VirtualMachineRebootResponse](#machine.VirtualMachineRebootResponse)
     - [VirtualMachineScreenshotRequest](#machine.VirtualMachineScreenshotRequest)
@@ -335,98 +438,6 @@ description: Talos gRPC API reference.
   
     - [MachineType](#resource.config.MachineType)
   
-- [resource/definitions/enums/enums.proto](#resource/definitions/enums/enums.proto)
-    - [BlockEncryptionKeyType](#talos.resource.definitions.enums.BlockEncryptionKeyType)
-    - [BlockEncryptionProviderType](#talos.resource.definitions.enums.BlockEncryptionProviderType)
-    - [BlockFSParameterType](#talos.resource.definitions.enums.BlockFSParameterType)
-    - [BlockFilesystemType](#talos.resource.definitions.enums.BlockFilesystemType)
-    - [BlockNFSLocking](#talos.resource.definitions.enums.BlockNFSLocking)
-    - [BlockNFSRecovery](#talos.resource.definitions.enums.BlockNFSRecovery)
-    - [BlockNFSSecurity](#talos.resource.definitions.enums.BlockNFSSecurity)
-    - [BlockNFSTransport](#talos.resource.definitions.enums.BlockNFSTransport)
-    - [BlockNFSVersion](#talos.resource.definitions.enums.BlockNFSVersion)
-    - [BlockVolumePhase](#talos.resource.definitions.enums.BlockVolumePhase)
-    - [BlockVolumeType](#talos.resource.definitions.enums.BlockVolumeType)
-    - [ContainersContainerDependencyCondition](#talos.resource.definitions.enums.ContainersContainerDependencyCondition)
-    - [ContainersContainerHealth](#talos.resource.definitions.enums.ContainersContainerHealth)
-    - [ContainersContainerImagePhase](#talos.resource.definitions.enums.ContainersContainerImagePhase)
-    - [ContainersContainerInstancePhase](#talos.resource.definitions.enums.ContainersContainerInstancePhase)
-    - [ContainersContainerRestartPolicy](#talos.resource.definitions.enums.ContainersContainerRestartPolicy)
-    - [ContainersContainerState](#talos.resource.definitions.enums.ContainersContainerState)
-    - [CriImageCacheCopyStatus](#talos.resource.definitions.enums.CriImageCacheCopyStatus)
-    - [CriImageCacheStatus](#talos.resource.definitions.enums.CriImageCacheStatus)
-    - [EtcdMembershipPhase](#talos.resource.definitions.enums.EtcdMembershipPhase)
-    - [HypervisorCloudInitPhase](#talos.resource.definitions.enums.HypervisorCloudInitPhase)
-    - [HypervisorContentLibraryPhase](#talos.resource.definitions.enums.HypervisorContentLibraryPhase)
-    - [HypervisorVirtualMachineDiskPhase](#talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase)
-    - [HypervisorhelpersPowerState](#talos.resource.definitions.enums.HypervisorhelpersPowerState)
-    - [HypervisorhelpersVirtualMachineDiskBus](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskBus)
-    - [HypervisorhelpersVirtualMachineDiskFormat](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskFormat)
-    - [HypervisorhelpersVirtualMachineDiskType](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskType)
-    - [HypervisorhelpersVirtualMachineFirmwareType](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineFirmwareType)
-    - [HypervisorhelpersVirtualMachineInterfaceAttachment](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineInterfaceAttachment)
-    - [HypervisorhelpersVirtualMachineNUMAMode](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineNUMAMode)
-    - [HypervisorhelpersVirtualMachinePowerState](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState)
-    - [HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy)
-    - [HypervisorhelpersVirtualMachineProfileCPUMode](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode)
-    - [HypervisorhelpersVirtualMachineProfilePITTickPolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy)
-    - [HypervisorhelpersVirtualMachineProfileRTCTickPolicy](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy)
-    - [HypervisorhelpersVirtualMachineStage](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage)
-    - [KubespanPeerState](#talos.resource.definitions.enums.KubespanPeerState)
-    - [MachineType](#talos.resource.definitions.enums.MachineType)
-    - [NethelpersADLACPActive](#talos.resource.definitions.enums.NethelpersADLACPActive)
-    - [NethelpersADSelect](#talos.resource.definitions.enums.NethelpersADSelect)
-    - [NethelpersARPAllTargets](#talos.resource.definitions.enums.NethelpersARPAllTargets)
-    - [NethelpersARPValidate](#talos.resource.definitions.enums.NethelpersARPValidate)
-    - [NethelpersAddressFlag](#talos.resource.definitions.enums.NethelpersAddressFlag)
-    - [NethelpersAddressSortAlgorithm](#talos.resource.definitions.enums.NethelpersAddressSortAlgorithm)
-    - [NethelpersAutoHostnameKind](#talos.resource.definitions.enums.NethelpersAutoHostnameKind)
-    - [NethelpersBGPSessionState](#talos.resource.definitions.enums.NethelpersBGPSessionState)
-    - [NethelpersBondMode](#talos.resource.definitions.enums.NethelpersBondMode)
-    - [NethelpersBondXmitHashPolicy](#talos.resource.definitions.enums.NethelpersBondXmitHashPolicy)
-    - [NethelpersClientIdentifier](#talos.resource.definitions.enums.NethelpersClientIdentifier)
-    - [NethelpersConntrackState](#talos.resource.definitions.enums.NethelpersConntrackState)
-    - [NethelpersDNSProtocol](#talos.resource.definitions.enums.NethelpersDNSProtocol)
-    - [NethelpersDuplex](#talos.resource.definitions.enums.NethelpersDuplex)
-    - [NethelpersFailOverMAC](#talos.resource.definitions.enums.NethelpersFailOverMAC)
-    - [NethelpersFamily](#talos.resource.definitions.enums.NethelpersFamily)
-    - [NethelpersICMPType](#talos.resource.definitions.enums.NethelpersICMPType)
-    - [NethelpersLACPRate](#talos.resource.definitions.enums.NethelpersLACPRate)
-    - [NethelpersLinkType](#talos.resource.definitions.enums.NethelpersLinkType)
-    - [NethelpersMacvlanMode](#talos.resource.definitions.enums.NethelpersMacvlanMode)
-    - [NethelpersMatchOperator](#talos.resource.definitions.enums.NethelpersMatchOperator)
-    - [NethelpersNfTablesChainHook](#talos.resource.definitions.enums.NethelpersNfTablesChainHook)
-    - [NethelpersNfTablesChainPriority](#talos.resource.definitions.enums.NethelpersNfTablesChainPriority)
-    - [NethelpersNfTablesVerdict](#talos.resource.definitions.enums.NethelpersNfTablesVerdict)
-    - [NethelpersOperationalState](#talos.resource.definitions.enums.NethelpersOperationalState)
-    - [NethelpersPort](#talos.resource.definitions.enums.NethelpersPort)
-    - [NethelpersPrimaryReselect](#talos.resource.definitions.enums.NethelpersPrimaryReselect)
-    - [NethelpersProtocol](#talos.resource.definitions.enums.NethelpersProtocol)
-    - [NethelpersRouteFlag](#talos.resource.definitions.enums.NethelpersRouteFlag)
-    - [NethelpersRouteProtocol](#talos.resource.definitions.enums.NethelpersRouteProtocol)
-    - [NethelpersRouteType](#talos.resource.definitions.enums.NethelpersRouteType)
-    - [NethelpersRoutingRuleAction](#talos.resource.definitions.enums.NethelpersRoutingRuleAction)
-    - [NethelpersRoutingTable](#talos.resource.definitions.enums.NethelpersRoutingTable)
-    - [NethelpersScope](#talos.resource.definitions.enums.NethelpersScope)
-    - [NethelpersVLANProtocol](#talos.resource.definitions.enums.NethelpersVLANProtocol)
-    - [NethelpersWOLMode](#talos.resource.definitions.enums.NethelpersWOLMode)
-    - [NetworkConfigLayer](#talos.resource.definitions.enums.NetworkConfigLayer)
-    - [NetworkOperator](#talos.resource.definitions.enums.NetworkOperator)
-    - [RuntimeFIPSState](#talos.resource.definitions.enums.RuntimeFIPSState)
-    - [RuntimeKernelModuleState](#talos.resource.definitions.enums.RuntimeKernelModuleState)
-    - [RuntimeKernelModuleType](#talos.resource.definitions.enums.RuntimeKernelModuleType)
-    - [RuntimeLockdownState](#talos.resource.definitions.enums.RuntimeLockdownState)
-    - [RuntimeMachineStage](#talos.resource.definitions.enums.RuntimeMachineStage)
-    - [RuntimeSELinuxState](#talos.resource.definitions.enums.RuntimeSELinuxState)
-    - [RuntimeUnattendedInstallPhase](#talos.resource.definitions.enums.RuntimeUnattendedInstallPhase)
-    - [StorageLVMLogicalVolumeType](#talos.resource.definitions.enums.StorageLVMLogicalVolumeType)
-    - [StorageMDArrayPhase](#talos.resource.definitions.enums.StorageMDArrayPhase)
-    - [StorageMDLevel](#talos.resource.definitions.enums.StorageMDLevel)
-    - [StorageMDMetadata](#talos.resource.definitions.enums.StorageMDMetadata)
-    - [StorageStoragePoolPhase](#talos.resource.definitions.enums.StorageStoragePoolPhase)
-    - [StorageStoragePoolVolumeCopyPhase](#talos.resource.definitions.enums.StorageStoragePoolVolumeCopyPhase)
-    - [StorageStoragePoolVolumePhase](#talos.resource.definitions.enums.StorageStoragePoolVolumePhase)
-  
 - [resource/definitions/block/block.proto](#resource/definitions/block/block.proto)
     - [DeviceSpec](#talos.resource.definitions.block.DeviceSpec)
     - [DiscoveredVolumeSpec](#talos.resource.definitions.block.DiscoveredVolumeSpec)
@@ -578,6 +589,9 @@ description: Talos gRPC API reference.
     - [VirtualMachineMemoryBallooningSpec](#talos.resource.definitions.hypervisor.VirtualMachineMemoryBallooningSpec)
     - [VirtualMachineMemoryNUMASpec](#talos.resource.definitions.hypervisor.VirtualMachineMemoryNUMASpec)
     - [VirtualMachineMemorySpec](#talos.resource.definitions.hypervisor.VirtualMachineMemorySpec)
+    - [VirtualMachineMigrationDataSpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec)
+    - [VirtualMachineMigrationMemorySpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec)
+    - [VirtualMachineMigrationStatusSpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec)
     - [VirtualMachinePowerOverrideSpec](#talos.resource.definitions.hypervisor.VirtualMachinePowerOverrideSpec)
     - [VirtualMachineProfileCPUFeatureSpec](#talos.resource.definitions.hypervisor.VirtualMachineProfileCPUFeatureSpec)
     - [VirtualMachineProfileCPUSpec](#talos.resource.definitions.hypervisor.VirtualMachineProfileCPUSpec)
@@ -1622,6 +1636,1707 @@ DebugService provides debugging and inspection capabilities for a Talos node.
 
 
 
+<a name="resource/definitions/enums/enums.proto"></a>
+<p align="right"><a href="#top">Top</a></p>
+
+## resource/definitions/enums/enums.proto
+
+
+ <!-- end messages -->
+
+
+<a name="talos.resource.definitions.enums.BlockEncryptionKeyType"></a>
+
+### BlockEncryptionKeyType
+BlockEncryptionKeyType describes encryption key type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ENCRYPTION_KEY_STATIC | 0 |  |
+| ENCRYPTION_KEY_NODE_ID | 1 |  |
+| ENCRYPTION_KEY_KMS | 2 |  |
+| ENCRYPTION_KEY_TPM | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockEncryptionProviderType"></a>
+
+### BlockEncryptionProviderType
+BlockEncryptionProviderType describes encryption provider type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ENCRYPTION_PROVIDER_NONE | 0 |  |
+| ENCRYPTION_PROVIDER_LUKS2 | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockFSParameterType"></a>
+
+### BlockFSParameterType
+BlockFSParameterType describes Filesystem Parameter type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| FS_PARAMETER_TYPE_STRING_VALUE | 0 |  |
+| FS_PARAMETER_TYPE_BOOLEAN_VALUE | 1 |  |
+| FS_PARAMETER_TYPE_BINARY_VALUE | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockFilesystemType"></a>
+
+### BlockFilesystemType
+BlockFilesystemType describes filesystem type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| FILESYSTEM_TYPE_NONE | 0 |  |
+| FILESYSTEM_TYPE_XFS | 1 |  |
+| FILESYSTEM_TYPE_VFAT | 2 |  |
+| FILESYSTEM_TYPE_EXT4 | 3 |  |
+| FILESYSTEM_TYPE_ISO9660 | 4 |  |
+| FILESYSTEM_TYPE_SWAP | 5 |  |
+| FILESYSTEM_TYPE_VIRTIOFS | 6 |  |
+| FILESYSTEM_TYPE_BTRFS | 7 |  |
+| FILESYSTEM_TYPE_NFS | 8 |  |
+| FILESYSTEM_TYPE_TMPFS | 9 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockNFSLocking"></a>
+
+### BlockNFSLocking
+BlockNFSLocking controls NFSv3 lock coordination.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NFS_LOCKING_LOCAL | 0 |  |
+| NFS_LOCKING_REMOTE | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockNFSRecovery"></a>
+
+### BlockNFSRecovery
+BlockNFSRecovery controls client behavior after an NFS request times out.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NFS_RECOVERY_HARD | 0 |  |
+| NFS_RECOVERY_SOFT | 1 |  |
+| NFS_RECOVERY_SOFT_ERROR | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockNFSSecurity"></a>
+
+### BlockNFSSecurity
+BlockNFSSecurity identifies an NFS RPC security flavor.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NFS_SECURITY_NONE | 0 |  |
+| NFS_SECURITY_SYS | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockNFSTransport"></a>
+
+### BlockNFSTransport
+BlockNFSTransport identifies an NFS transport protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NFS_TRANSPORT_TCP | 0 |  |
+| NFS_TRANSPORT_TCP6 | 1 |  |
+| NFS_TRANSPORT_UDP | 2 |  |
+| NFS_TRANSPORT_UDP6 | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockNFSVersion"></a>
+
+### BlockNFSVersion
+BlockNFSVersion describes an NFS protocol version.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NFS_VERSION3 | 0 |  |
+| NFS_VERSION4 | 1 |  |
+| NFS_VERSION4_POINT1 | 2 |  |
+| NFS_VERSION4_POINT2 | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockVolumePhase"></a>
+
+### BlockVolumePhase
+BlockVolumePhase describes volume phase.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VOLUME_PHASE_WAITING | 0 |  |
+| VOLUME_PHASE_FAILED | 1 |  |
+| VOLUME_PHASE_MISSING | 2 |  |
+| VOLUME_PHASE_LOCATED | 3 |  |
+| VOLUME_PHASE_PROVISIONED | 4 |  |
+| VOLUME_PHASE_PREPARED | 5 |  |
+| VOLUME_PHASE_READY | 6 |  |
+| VOLUME_PHASE_CLOSED | 7 |  |
+
+
+
+<a name="talos.resource.definitions.enums.BlockVolumeType"></a>
+
+### BlockVolumeType
+BlockVolumeType describes volume type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VOLUME_TYPE_PARTITION | 0 |  |
+| VOLUME_TYPE_DISK | 1 |  |
+| VOLUME_TYPE_TMPFS | 2 |  |
+| VOLUME_TYPE_DIRECTORY | 3 |  |
+| VOLUME_TYPE_SYMLINK | 4 |  |
+| VOLUME_TYPE_OVERLAY | 5 |  |
+| VOLUME_TYPE_EXTERNAL | 6 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerDependencyCondition"></a>
+
+### ContainersContainerDependencyCondition
+ContainersContainerDependencyCondition describes what a container waits for in a container it depends on.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_DEPENDENCY_CONDITION_RUNNING | 0 |  |
+| CONTAINER_DEPENDENCY_CONDITION_SUCCEEDED | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerHealth"></a>
+
+### ContainersContainerHealth
+ContainersContainerHealth is the coarse user-facing status.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_HEALTH_PENDING | 0 |  |
+| CONTAINER_HEALTH_PULLING | 1 |  |
+| CONTAINER_HEALTH_HEALTHY | 2 |  |
+| CONTAINER_HEALTH_DEGRADED | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerImagePhase"></a>
+
+### ContainersContainerImagePhase
+ContainersContainerImagePhase describes the state of a container's image pull.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_IMAGE_PHASE_PENDING | 0 |  |
+| CONTAINER_IMAGE_PHASE_PULLING | 1 |  |
+| CONTAINER_IMAGE_PHASE_READY | 2 |  |
+| CONTAINER_IMAGE_PHASE_FAILED | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerInstancePhase"></a>
+
+### ContainersContainerInstancePhase
+ContainersContainerInstancePhase describes the state of a container instance's execution.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_INSTANCE_PHASE_CREATED | 0 |  |
+| CONTAINER_INSTANCE_PHASE_RUNNING | 1 |  |
+| CONTAINER_INSTANCE_PHASE_TERMINATED | 2 |  |
+| CONTAINER_INSTANCE_PHASE_FAILED | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerRestartPolicy"></a>
+
+### ContainersContainerRestartPolicy
+ContainersContainerRestartPolicy describes when a container is restarted after it exits.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_RESTART_POLICY_ALWAYS | 0 |  |
+| CONTAINER_RESTART_POLICY_ON_FAILURE | 1 |  |
+| CONTAINER_RESTART_POLICY_NEVER | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.ContainersContainerState"></a>
+
+### ContainersContainerState
+ContainersContainerState describes where a container is in its lifecycle (internal representation).
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTAINER_STATE_PENDING | 0 |  |
+| CONTAINER_STATE_PULLING | 1 |  |
+| CONTAINER_STATE_STARTING | 2 |  |
+| CONTAINER_STATE_RUNNING | 3 |  |
+| CONTAINER_STATE_EXITED | 4 |  |
+| CONTAINER_STATE_BACKOFF | 5 |  |
+| CONTAINER_STATE_STOPPING | 6 |  |
+| CONTAINER_STATE_SUCCEEDED | 7 |  |
+| CONTAINER_STATE_FAILED | 8 |  |
+
+
+
+<a name="talos.resource.definitions.enums.CriImageCacheCopyStatus"></a>
+
+### CriImageCacheCopyStatus
+CriImageCacheCopyStatus describes image cache copy status type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| IMAGE_CACHE_COPY_STATUS_UNKNOWN | 0 |  |
+| IMAGE_CACHE_COPY_STATUS_SKIPPED | 1 |  |
+| IMAGE_CACHE_COPY_STATUS_PENDING | 2 |  |
+| IMAGE_CACHE_COPY_STATUS_READY | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.CriImageCacheStatus"></a>
+
+### CriImageCacheStatus
+CriImageCacheStatus describes image cache status type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| IMAGE_CACHE_STATUS_UNKNOWN | 0 |  |
+| IMAGE_CACHE_STATUS_DISABLED | 1 |  |
+| IMAGE_CACHE_STATUS_PREPARING | 2 |  |
+| IMAGE_CACHE_STATUS_READY | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.EtcdMembershipPhase"></a>
+
+### EtcdMembershipPhase
+EtcdMembershipPhase describes the phase of the etcd cluster membership of this machine.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| MEMBERSHIP_PHASE_PREPARING | 0 | MembershipPhasePreparing means that the prerequisites (etcd spec, PKI, etcd data volume) are not ready yet. |
+| MEMBERSHIP_PHASE_JOINING | 1 | MembershipPhaseJoining means that the etcd data is empty, and the machine is either trying to join an existing etcd cluster, or it is waiting for the bootstrap request. |
+| MEMBERSHIP_PHASE_LEARNER | 2 | MembershipPhaseLearner means that the machine joined the etcd cluster as a learner, and it is not promoted to a voting member yet.<br><br>The etcd data of a learner is disposable: if etcd is interrupted in this phase, the data is wiped, and the machine joins the cluster from scratch. |
+| MEMBERSHIP_PHASE_MEMBER | 3 | MembershipPhaseMember means that the machine is a (voting) member of the etcd cluster. |
+| MEMBERSHIP_PHASE_LEAVING | 4 | MembershipPhaseLeaving means that the machine is in the process of leaving the etcd cluster. |
+| MEMBERSHIP_PHASE_LEFT | 5 | MembershipPhaseLeft means that the machine left the etcd cluster, and the etcd data was wiped. |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorCloudInitPhase"></a>
+
+### HypervisorCloudInitPhase
+HypervisorCloudInitPhase describes observed seed availability, not COSI metadata lifecycle.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CLOUD_INIT_PHASE_UNKNOWN | 0 |  |
+| CLOUD_INIT_PHASE_NOT_READY | 1 |  |
+| CLOUD_INIT_PHASE_READY | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorContentLibraryPhase"></a>
+
+### HypervisorContentLibraryPhase
+HypervisorContentLibraryPhase describes observed library availability, not COSI metadata lifecycle.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONTENT_LIBRARY_PHASE_UNKNOWN | 0 |  |
+| CONTENT_LIBRARY_PHASE_NOT_READY | 1 |  |
+| CONTENT_LIBRARY_PHASE_READY | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase"></a>
+
+### HypervisorVirtualMachineDiskPhase
+HypervisorVirtualMachineDiskPhase describes observed disk attachability, not COSI metadata lifecycle.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_DISK_PHASE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_DISK_PHASE_NOT_READY | 1 |  |
+| VIRTUAL_MACHINE_DISK_PHASE_READY | 2 |  |
+| VIRTUAL_MACHINE_DISK_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersPowerState"></a>
+
+### HypervisorhelpersPowerState
+HypervisorhelpersPowerState is the power state a virtual machine is driven towards.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| POWER_STATE_UNKNOWN | 0 |  |
+| POWER_STATE_RUNNING | 1 |  |
+| POWER_STATE_STOPPED | 2 |  |
+| POWER_STATE_SUSPENDED | 3 |  |
+| POWER_STATE_INCOMING | 4 |  |
+| POWER_STATE_MIGRATED | 5 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskBus"></a>
+
+### HypervisorhelpersVirtualMachineDiskBus
+HypervisorhelpersVirtualMachineDiskBus is the controller a disk is attached to.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_DISK_BUS_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_DISK_BUS_VIRTIO | 1 |  |
+| VIRTUAL_MACHINE_DISK_BUS_SCSI | 2 |  |
+| VIRTUAL_MACHINE_DISK_BUS_SATA | 3 |  |
+| VIRTUAL_MACHINE_DISK_BUS_NV_ME | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskFormat"></a>
+
+### HypervisorhelpersVirtualMachineDiskFormat
+HypervisorhelpersVirtualMachineDiskFormat is the on-disk format of a virtual machine disk.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_DISK_FORMAT_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_DISK_FORMAT_RAW | 1 |  |
+| VIRTUAL_MACHINE_DISK_FORMAT_QCOW2 | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskType"></a>
+
+### HypervisorhelpersVirtualMachineDiskType
+HypervisorhelpersVirtualMachineDiskType is the kind of device a disk is presented as.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_DISK_TYPE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_DISK_TYPE_DISK | 1 |  |
+| VIRTUAL_MACHINE_DISK_TYPE_CDROM | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineFirmwareType"></a>
+
+### HypervisorhelpersVirtualMachineFirmwareType
+HypervisorhelpersVirtualMachineFirmwareType is the firmware a virtual machine boots.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_FIRMWARE_TYPE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_FIRMWARE_TYPE_UEFI | 1 |  |
+| VIRTUAL_MACHINE_FIRMWARE_TYPE_BIOS | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineInterfaceAttachment"></a>
+
+### HypervisorhelpersVirtualMachineInterfaceAttachment
+HypervisorhelpersVirtualMachineInterfaceAttachment is how a guest interface is attached to its host link.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_MACVTAP | 0 |  |
+| VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_BRIDGE | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase"></a>
+
+### HypervisorhelpersVirtualMachineMigrationPhase
+HypervisorhelpersVirtualMachineMigrationPhase is how far a migration has gone on a host.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_PREPARING | 1 |  |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_MIGRATING | 2 |  |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_COMPLETED | 3 |  |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_FAILED | 4 |  |
+| VIRTUAL_MACHINE_MIGRATION_PHASE_ABORTED | 5 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole"></a>
+
+### HypervisorhelpersVirtualMachineMigrationRole
+HypervisorhelpersVirtualMachineMigrationRole is the side of a migration a host is on.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_MIGRATION_ROLE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_MIGRATION_ROLE_SOURCE | 1 |  |
+| VIRTUAL_MACHINE_MIGRATION_ROLE_DESTINATION | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineNUMAMode"></a>
+
+### HypervisorhelpersVirtualMachineNUMAMode
+HypervisorhelpersVirtualMachineNUMAMode is how guest memory is bound to the host NUMA nodes it is placed on.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_NUMA_MODE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_NUMA_MODE_STRICT | 1 |  |
+| VIRTUAL_MACHINE_NUMA_MODE_PREFERRED | 2 |  |
+| VIRTUAL_MACHINE_NUMA_MODE_INTERLEAVE | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState"></a>
+
+### HypervisorhelpersVirtualMachinePowerState
+HypervisorhelpersVirtualMachinePowerState is the observed power state of a virtual machine.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_POWER_STATE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_POWER_STATE_RUNNING | 1 |  |
+| VIRTUAL_MACHINE_POWER_STATE_STOPPED | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy"></a>
+
+### HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
+HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy selects a libvirt CPU feature policy.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_REQUIRE | 1 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_DISABLE | 2 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_OPTIONAL | 3 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_FORCE | 4 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_FORBID | 5 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode"></a>
+
+### HypervisorhelpersVirtualMachineProfileCPUMode
+HypervisorhelpersVirtualMachineProfileCPUMode selects the guest CPU exposure mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_PROFILE_CPU_MODE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_MODE_HOST_MODEL | 1 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_MODE_HOST_PASSTHROUGH | 2 |  |
+| VIRTUAL_MACHINE_PROFILE_CPU_MODE_CUSTOM | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy"></a>
+
+### HypervisorhelpersVirtualMachineProfilePITTickPolicy
+HypervisorhelpersVirtualMachineProfilePITTickPolicy selects how the emulated PIT delivers ticks the guest missed.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_DELAY | 1 |  |
+| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_DISCARD | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy"></a>
+
+### HypervisorhelpersVirtualMachineProfileRTCTickPolicy
+HypervisorhelpersVirtualMachineProfileRTCTickPolicy selects how the emulated RTC delivers ticks the guest missed.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_CATCHUP | 1 |  |
+| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_DELAY | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage"></a>
+
+### HypervisorhelpersVirtualMachineStage
+HypervisorhelpersVirtualMachineStage describes how far the observed VM has converged to its desired state.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VIRTUAL_MACHINE_STAGE_UNKNOWN | 0 |  |
+| VIRTUAL_MACHINE_STAGE_PENDING | 1 |  |
+| VIRTUAL_MACHINE_STAGE_READY | 2 |  |
+| VIRTUAL_MACHINE_STAGE_ERROR | 3 |  |
+| VIRTUAL_MACHINE_STAGE_MIGRATING | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.KubespanPeerState"></a>
+
+### KubespanPeerState
+KubespanPeerState is KubeSpan peer current state.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| PEER_STATE_UNKNOWN | 0 |  |
+| PEER_STATE_UP | 1 |  |
+| PEER_STATE_DOWN | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.MachineType"></a>
+
+### MachineType
+MachineType represents a machine type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| TYPE_UNKNOWN | 0 | TypeUnknown represents undefined node type, when there is no machine configuration yet. |
+| TYPE_INIT | 1 | TypeInit type designates the first control plane node to come up. You can think of it like a bootstrap node. This node will perform the initial steps to bootstrap the cluster -- generation of TLS assets, starting of the control plane, etc. |
+| TYPE_CONTROL_PLANE | 2 | TypeControlPlane designates the node as a control plane member. This means it will host etcd along with the Kubernetes controlplane components such as API Server, Controller Manager, Scheduler. |
+| TYPE_WORKER | 3 | TypeWorker designates the node as a worker node. This means it will be an available compute node for scheduling workloads. |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersADLACPActive"></a>
+
+### NethelpersADLACPActive
+NethelpersADLACPActive is ADLACPActive.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ADLACP_ACTIVE_OFF | 0 |  |
+| ADLACP_ACTIVE_ON | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersADSelect"></a>
+
+### NethelpersADSelect
+NethelpersADSelect is ADSelect.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| AD_SELECT_STABLE | 0 |  |
+| AD_SELECT_BANDWIDTH | 1 |  |
+| AD_SELECT_COUNT | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersARPAllTargets"></a>
+
+### NethelpersARPAllTargets
+NethelpersARPAllTargets is an ARP targets mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ARP_ALL_TARGETS_ANY | 0 |  |
+| ARP_ALL_TARGETS_ALL | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersARPValidate"></a>
+
+### NethelpersARPValidate
+NethelpersARPValidate is an ARP Validation mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ARP_VALIDATE_NONE | 0 |  |
+| ARP_VALIDATE_ACTIVE | 1 |  |
+| ARP_VALIDATE_BACKUP | 2 |  |
+| ARP_VALIDATE_ALL | 3 |  |
+| ARP_VALIDATE_FILTER | 4 |  |
+| ARP_VALIDATE_FILTER_ACTIVE | 5 |  |
+| ARP_VALIDATE_FILTER_BACKUP | 6 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersAddressFlag"></a>
+
+### NethelpersAddressFlag
+NethelpersAddressFlag wraps IFF_* constants.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_ADDRESSFLAG_UNSPECIFIED | 0 |  |
+| ADDRESS_TEMPORARY | 1 |  |
+| ADDRESS_NO_DAD | 2 |  |
+| ADDRESS_OPTIMISTIC | 4 |  |
+| ADDRESS_DAD_FAILED | 8 |  |
+| ADDRESS_HOME | 16 |  |
+| ADDRESS_DEPRECATED | 32 |  |
+| ADDRESS_TENTATIVE | 64 |  |
+| ADDRESS_PERMANENT | 128 |  |
+| ADDRESS_MANAGEMENT_TEMP | 256 |  |
+| ADDRESS_NO_PREFIX_ROUTE | 512 |  |
+| ADDRESS_MC_AUTO_JOIN | 1024 |  |
+| ADDRESS_STABLE_PRIVACY | 2048 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersAddressSortAlgorithm"></a>
+
+### NethelpersAddressSortAlgorithm
+NethelpersAddressSortAlgorithm is an internal address sorting algorithm.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ADDRESS_SORT_ALGORITHM_V1 | 0 |  |
+| ADDRESS_SORT_ALGORITHM_V2 | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersAutoHostnameKind"></a>
+
+### NethelpersAutoHostnameKind
+NethelpersAutoHostnameKind is a kind of automatically generated hostname.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| AUTO_HOSTNAME_KIND_OFF | 0 |  |
+| AUTO_HOSTNAME_KIND_ADDR | 1 |  |
+| AUTO_HOSTNAME_KIND_STABLE | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersBGPSessionState"></a>
+
+### NethelpersBGPSessionState
+NethelpersBGPSessionState is the state of a BGP peering session (RFC 4271 FSM).
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| BGP_SESSION_STATE_UNKNOWN | 0 |  |
+| BGP_SESSION_STATE_IDLE | 1 |  |
+| BGP_SESSION_STATE_CONNECT | 2 |  |
+| BGP_SESSION_STATE_ACTIVE | 3 |  |
+| BGP_SESSION_STATE_OPEN_SENT | 4 |  |
+| BGP_SESSION_STATE_OPEN_CONFIRM | 5 |  |
+| BGP_SESSION_STATE_ESTABLISHED | 6 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersBondMode"></a>
+
+### NethelpersBondMode
+NethelpersBondMode is a bond mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| BOND_MODE_ROUNDROBIN | 0 |  |
+| BOND_MODE_ACTIVE_BACKUP | 1 |  |
+| BOND_MODE_XOR | 2 |  |
+| BOND_MODE_BROADCAST | 3 |  |
+| BOND_MODE8023_AD | 4 |  |
+| BOND_MODE_TLB | 5 |  |
+| BOND_MODE_ALB | 6 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersBondXmitHashPolicy"></a>
+
+### NethelpersBondXmitHashPolicy
+NethelpersBondXmitHashPolicy is a bond hash policy.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| BOND_XMIT_POLICY_LAYER2 | 0 |  |
+| BOND_XMIT_POLICY_LAYER34 | 1 |  |
+| BOND_XMIT_POLICY_LAYER23 | 2 |  |
+| BOND_XMIT_POLICY_ENCAP23 | 3 |  |
+| BOND_XMIT_POLICY_ENCAP34 | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersClientIdentifier"></a>
+
+### NethelpersClientIdentifier
+NethelpersClientIdentifier is a DHCP client identifier.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CLIENT_IDENTIFIER_NONE | 0 |  |
+| CLIENT_IDENTIFIER_MAC | 1 |  |
+| CLIENT_IDENTIFIER_DUID | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersConntrackState"></a>
+
+### NethelpersConntrackState
+NethelpersConntrackState is a conntrack state.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_CONNTRACKSTATE_UNSPECIFIED | 0 |  |
+| CONNTRACK_STATE_NEW | 8 |  |
+| CONNTRACK_STATE_RELATED | 4 |  |
+| CONNTRACK_STATE_ESTABLISHED | 2 |  |
+| CONNTRACK_STATE_INVALID | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersDNSProtocol"></a>
+
+### NethelpersDNSProtocol
+NethelpersDNSProtocol is a kind of DNS protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| DNS_PROTOCOL_DEFAULT | 0 |  |
+| DNS_PROTOCOL_DNS_OVER_TLS | 1 |  |
+| DNS_PROTOCOL_DNS_OVER_HTTP | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersDuplex"></a>
+
+### NethelpersDuplex
+NethelpersDuplex wraps ethtool.Duplex for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| HALF | 0 |  |
+| FULL | 1 |  |
+| UNKNOWN | 255 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersFailOverMAC"></a>
+
+### NethelpersFailOverMAC
+NethelpersFailOverMAC is a MAC failover mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| FAIL_OVER_MAC_NONE | 0 |  |
+| FAIL_OVER_MAC_ACTIVE | 1 |  |
+| FAIL_OVER_MAC_FOLLOW | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersFamily"></a>
+
+### NethelpersFamily
+NethelpersFamily is a network family.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_FAMILY_UNSPECIFIED | 0 |  |
+| FAMILY_INET4 | 2 |  |
+| FAMILY_INET6 | 10 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersICMPType"></a>
+
+### NethelpersICMPType
+NethelpersICMPType is a ICMP or ICMPv6 packet type.
+
+ICMP and ICMPv6 type numbers overlap, so the constant should be used with the matching protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_ICMPTYPE_UNSPECIFIED | 0 |  |
+| ICMP_TYPE_TIMESTAMP_REQUEST | 13 |  |
+| ICMP_TYPE_TIMESTAMP_REPLY | 14 |  |
+| ICMP_TYPE_ADDRESS_MASK_REQUEST | 17 |  |
+| ICMP_TYPE_ADDRESS_MASK_REPLY | 18 |  |
+| ICM_PV6_TYPE_NEIGHBOR_SOLICITATION | 135 | ICMPv6 Neighbor Discovery message types (RFC 4861). |
+| ICM_PV6_TYPE_NEIGHBOR_ADVERTISEMENT | 136 |  |
+| ICM_PV6_TYPE_REDIRECT | 137 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersLACPRate"></a>
+
+### NethelpersLACPRate
+NethelpersLACPRate is a LACP rate.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| LACP_RATE_SLOW | 0 |  |
+| LACP_RATE_FAST | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersLinkType"></a>
+
+### NethelpersLinkType
+NethelpersLinkType is a link type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| LINK_NETROM | 0 |  |
+| LINK_ETHER | 1 |  |
+| LINK_EETHER | 2 |  |
+| LINK_AX25 | 3 |  |
+| LINK_PRONET | 4 |  |
+| LINK_CHAOS | 5 |  |
+| LINK_IEE802 | 6 |  |
+| LINK_ARCNET | 7 |  |
+| LINK_ATALK | 8 |  |
+| LINK_DLCI | 15 |  |
+| LINK_ATM | 19 |  |
+| LINK_METRICOM | 23 |  |
+| LINK_IEEE1394 | 24 |  |
+| LINK_EUI64 | 27 |  |
+| LINK_INFINIBAND | 32 |  |
+| LINK_SLIP | 256 |  |
+| LINK_CSLIP | 257 |  |
+| LINK_SLIP6 | 258 |  |
+| LINK_CSLIP6 | 259 |  |
+| LINK_RSRVD | 260 |  |
+| LINK_ADAPT | 264 |  |
+| LINK_ROSE | 270 |  |
+| LINK_X25 | 271 |  |
+| LINK_HWX25 | 272 |  |
+| LINK_CAN | 280 |  |
+| LINK_PPP | 512 |  |
+| LINK_CISCO | 513 |  |
+| LINK_HDLC | 513 |  |
+| LINK_LAPB | 516 |  |
+| LINK_DDCMP | 517 |  |
+| LINK_RAWHDLC | 518 |  |
+| LINK_TUNNEL | 768 |  |
+| LINK_TUNNEL6 | 769 |  |
+| LINK_FRAD | 770 |  |
+| LINK_SKIP | 771 |  |
+| LINK_LOOPBCK | 772 |  |
+| LINK_LOCALTLK | 773 |  |
+| LINK_FDDI | 774 |  |
+| LINK_BIF | 775 |  |
+| LINK_SIT | 776 |  |
+| LINK_IPDDP | 777 |  |
+| LINK_IPGRE | 778 |  |
+| LINK_PIMREG | 779 |  |
+| LINK_HIPPI | 780 |  |
+| LINK_ASH | 781 |  |
+| LINK_ECONET | 782 |  |
+| LINK_IRDA | 783 |  |
+| LINK_FCPP | 784 |  |
+| LINK_FCAL | 785 |  |
+| LINK_FCPL | 786 |  |
+| LINK_FCFABRIC | 787 |  |
+| LINK_FCFABRIC1 | 788 |  |
+| LINK_FCFABRIC2 | 789 |  |
+| LINK_FCFABRIC3 | 790 |  |
+| LINK_FCFABRIC4 | 791 |  |
+| LINK_FCFABRIC5 | 792 |  |
+| LINK_FCFABRIC6 | 793 |  |
+| LINK_FCFABRIC7 | 794 |  |
+| LINK_FCFABRIC8 | 795 |  |
+| LINK_FCFABRIC9 | 796 |  |
+| LINK_FCFABRIC10 | 797 |  |
+| LINK_FCFABRIC11 | 798 |  |
+| LINK_FCFABRIC12 | 799 |  |
+| LINK_IEE802TR | 800 |  |
+| LINK_IEE80211 | 801 |  |
+| LINK_IEE80211PRISM | 802 |  |
+| LINK_IEE80211_RADIOTAP | 803 |  |
+| LINK_IEE8021154 | 804 |  |
+| LINK_IEE8021154MONITOR | 805 |  |
+| LINK_PHONET | 820 |  |
+| LINK_PHONETPIPE | 821 |  |
+| LINK_CAIF | 822 |  |
+| LINK_IP6GRE | 823 |  |
+| LINK_NETLINK | 824 |  |
+| LINK6_LOWPAN | 825 |  |
+| LINK_VOID | 65535 |  |
+| LINK_NONE | 65534 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersMacvlanMode"></a>
+
+### NethelpersMacvlanMode
+NethelpersMacvlanMode is a MACVLAN operating mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_MACVLANMODE_UNSPECIFIED | 0 |  |
+| MACVLAN_MODE_PRIVATE | 1 |  |
+| MACVLAN_MODE_VEPA | 2 |  |
+| MACVLAN_MODE_BRIDGE | 4 |  |
+| MACVLAN_MODE_PASSTHRU | 8 |  |
+| MACVLAN_MODE_SOURCE | 16 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersMatchOperator"></a>
+
+### NethelpersMatchOperator
+NethelpersMatchOperator is a netfilter match operator.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| OPERATOR_EQUAL | 0 |  |
+| OPERATOR_NOT_EQUAL | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersNfTablesChainHook"></a>
+
+### NethelpersNfTablesChainHook
+NethelpersNfTablesChainHook wraps nftables.ChainHook for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CHAIN_HOOK_PREROUTING | 0 |  |
+| CHAIN_HOOK_INPUT | 1 |  |
+| CHAIN_HOOK_FORWARD | 2 |  |
+| CHAIN_HOOK_OUTPUT | 3 |  |
+| CHAIN_HOOK_POSTROUTING | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersNfTablesChainPriority"></a>
+
+### NethelpersNfTablesChainPriority
+NethelpersNfTablesChainPriority wraps nftables.ChainPriority for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_NFTABLESCHAINPRIORITY_UNSPECIFIED | 0 |  |
+| CHAIN_PRIORITY_FIRST | -2147483648 |  |
+| CHAIN_PRIORITY_CONNTRACK_DEFRAG | -400 |  |
+| CHAIN_PRIORITY_RAW | -300 |  |
+| CHAIN_PRIORITY_SE_LINUX_FIRST | -225 |  |
+| CHAIN_PRIORITY_CONNTRACK | -200 |  |
+| CHAIN_PRIORITY_MANGLE | -150 |  |
+| CHAIN_PRIORITY_NAT_DEST | -100 |  |
+| CHAIN_PRIORITY_FILTER | 0 |  |
+| CHAIN_PRIORITY_SECURITY | 50 |  |
+| CHAIN_PRIORITY_NAT_SOURCE | 100 |  |
+| CHAIN_PRIORITY_SE_LINUX_LAST | 225 |  |
+| CHAIN_PRIORITY_CONNTRACK_HELPER | 300 |  |
+| CHAIN_PRIORITY_LAST | 2147483647 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersNfTablesVerdict"></a>
+
+### NethelpersNfTablesVerdict
+NethelpersNfTablesVerdict wraps nftables.Verdict for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| VERDICT_DROP | 0 |  |
+| VERDICT_ACCEPT | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersOperationalState"></a>
+
+### NethelpersOperationalState
+NethelpersOperationalState wraps rtnetlink.OperationalState for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| OPER_STATE_UNKNOWN | 0 |  |
+| OPER_STATE_NOT_PRESENT | 1 |  |
+| OPER_STATE_DOWN | 2 |  |
+| OPER_STATE_LOWER_LAYER_DOWN | 3 |  |
+| OPER_STATE_TESTING | 4 |  |
+| OPER_STATE_DORMANT | 5 |  |
+| OPER_STATE_UP | 6 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersPort"></a>
+
+### NethelpersPort
+NethelpersPort wraps ethtool.Port for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| TWISTED_PAIR | 0 |  |
+| AUI | 1 |  |
+| MII | 2 |  |
+| FIBRE | 3 |  |
+| BNC | 4 |  |
+| DIRECT_ATTACH | 5 |  |
+| NONE | 239 |  |
+| OTHER | 255 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersPrimaryReselect"></a>
+
+### NethelpersPrimaryReselect
+NethelpersPrimaryReselect is an ARP targets mode.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| PRIMARY_RESELECT_ALWAYS | 0 |  |
+| PRIMARY_RESELECT_BETTER | 1 |  |
+| PRIMARY_RESELECT_FAILURE | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersProtocol"></a>
+
+### NethelpersProtocol
+NethelpersProtocol is a inet protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_PROTOCOL_UNSPECIFIED | 0 |  |
+| PROTOCOL_ICMP | 1 |  |
+| PROTOCOL_TCP | 6 |  |
+| PROTOCOL_UDP | 17 |  |
+| PROTOCOL_ICM_PV6 | 58 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersRouteFlag"></a>
+
+### NethelpersRouteFlag
+NethelpersRouteFlag wraps RTM_F_* constants.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_ROUTEFLAG_UNSPECIFIED | 0 |  |
+| ROUTE_NOTIFY | 256 |  |
+| ROUTE_CLONED | 512 |  |
+| ROUTE_EQUALIZE | 1024 |  |
+| ROUTE_PREFIX | 2048 |  |
+| ROUTE_LOOKUP_TABLE | 4096 |  |
+| ROUTE_FIB_MATCH | 8192 |  |
+| ROUTE_OFFLOAD | 16384 |  |
+| ROUTE_TRAP | 32768 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersRouteProtocol"></a>
+
+### NethelpersRouteProtocol
+NethelpersRouteProtocol is a routing protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| PROTOCOL_UNSPEC | 0 |  |
+| PROTOCOL_REDIRECT | 1 |  |
+| PROTOCOL_KERNEL | 2 |  |
+| PROTOCOL_BOOT | 3 |  |
+| PROTOCOL_STATIC | 4 |  |
+| PROTOCOL_RA | 9 |  |
+| PROTOCOL_MRT | 10 |  |
+| PROTOCOL_ZEBRA | 11 |  |
+| PROTOCOL_BIRD | 12 |  |
+| PROTOCOL_DNROUTED | 13 |  |
+| PROTOCOL_XORP | 14 |  |
+| PROTOCOL_NTK | 15 |  |
+| PROTOCOL_DHCP | 16 |  |
+| PROTOCOL_MRTD | 17 |  |
+| PROTOCOL_KEEPALIVED | 18 |  |
+| PROTOCOL_BABEL | 42 |  |
+| PROTOCOL_OPENR | 99 |  |
+| PROTOCOL_BGP | 186 |  |
+| PROTOCOL_ISIS | 187 |  |
+| PROTOCOL_OSPF | 188 |  |
+| PROTOCOL_RIP | 189 |  |
+| PROTOCOL_EIGRP | 192 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersRouteType"></a>
+
+### NethelpersRouteType
+NethelpersRouteType is a route type.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| TYPE_UNSPEC | 0 |  |
+| TYPE_UNICAST | 1 |  |
+| TYPE_LOCAL | 2 |  |
+| TYPE_BROADCAST | 3 |  |
+| TYPE_ANYCAST | 4 |  |
+| TYPE_MULTICAST | 5 |  |
+| TYPE_BLACKHOLE | 6 |  |
+| TYPE_UNREACHABLE | 7 |  |
+| TYPE_PROHIBIT | 8 |  |
+| TYPE_THROW | 9 |  |
+| TYPE_NAT | 10 |  |
+| TYPE_X_RESOLVE | 11 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersRoutingRuleAction"></a>
+
+### NethelpersRoutingRuleAction
+NethelpersRoutingRuleAction is a routing rule action.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| ROUTING_RULE_ACTION_UNSPEC | 0 |  |
+| ROUTING_RULE_ACTION_UNICAST | 1 |  |
+| ROUTING_RULE_ACTION_BLACKHOLE | 6 |  |
+| ROUTING_RULE_ACTION_UNREACHABLE | 7 |  |
+| ROUTING_RULE_ACTION_PROHIBIT | 8 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersRoutingTable"></a>
+
+### NethelpersRoutingTable
+NethelpersRoutingTable is a routing table ID.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| TABLE_UNSPEC | 0 |  |
+| TABLE1 | 1 |  |
+| TABLE2 | 2 |  |
+| TABLE3 | 3 |  |
+| TABLE4 | 4 |  |
+| TABLE5 | 5 |  |
+| TABLE6 | 6 |  |
+| TABLE7 | 7 |  |
+| TABLE8 | 8 |  |
+| TABLE9 | 9 |  |
+| TABLE10 | 10 |  |
+| TABLE11 | 11 |  |
+| TABLE12 | 12 |  |
+| TABLE13 | 13 |  |
+| TABLE14 | 14 |  |
+| TABLE15 | 15 |  |
+| TABLE16 | 16 |  |
+| TABLE17 | 17 |  |
+| TABLE18 | 18 |  |
+| TABLE19 | 19 |  |
+| TABLE20 | 20 |  |
+| TABLE21 | 21 |  |
+| TABLE22 | 22 |  |
+| TABLE23 | 23 |  |
+| TABLE24 | 24 |  |
+| TABLE25 | 25 |  |
+| TABLE26 | 26 |  |
+| TABLE27 | 27 |  |
+| TABLE28 | 28 |  |
+| TABLE29 | 29 |  |
+| TABLE30 | 30 |  |
+| TABLE31 | 31 |  |
+| TABLE32 | 32 |  |
+| TABLE33 | 33 |  |
+| TABLE34 | 34 |  |
+| TABLE35 | 35 |  |
+| TABLE36 | 36 |  |
+| TABLE37 | 37 |  |
+| TABLE38 | 38 |  |
+| TABLE39 | 39 |  |
+| TABLE40 | 40 |  |
+| TABLE41 | 41 |  |
+| TABLE42 | 42 |  |
+| TABLE43 | 43 |  |
+| TABLE44 | 44 |  |
+| TABLE45 | 45 |  |
+| TABLE46 | 46 |  |
+| TABLE47 | 47 |  |
+| TABLE48 | 48 |  |
+| TABLE49 | 49 |  |
+| TABLE50 | 50 |  |
+| TABLE51 | 51 |  |
+| TABLE52 | 52 |  |
+| TABLE53 | 53 |  |
+| TABLE54 | 54 |  |
+| TABLE55 | 55 |  |
+| TABLE56 | 56 |  |
+| TABLE57 | 57 |  |
+| TABLE58 | 58 |  |
+| TABLE59 | 59 |  |
+| TABLE60 | 60 |  |
+| TABLE61 | 61 |  |
+| TABLE62 | 62 |  |
+| TABLE63 | 63 |  |
+| TABLE64 | 64 |  |
+| TABLE65 | 65 |  |
+| TABLE66 | 66 |  |
+| TABLE67 | 67 |  |
+| TABLE68 | 68 |  |
+| TABLE69 | 69 |  |
+| TABLE70 | 70 |  |
+| TABLE71 | 71 |  |
+| TABLE72 | 72 |  |
+| TABLE73 | 73 |  |
+| TABLE74 | 74 |  |
+| TABLE75 | 75 |  |
+| TABLE76 | 76 |  |
+| TABLE77 | 77 |  |
+| TABLE78 | 78 |  |
+| TABLE79 | 79 |  |
+| TABLE80 | 80 |  |
+| TABLE81 | 81 |  |
+| TABLE82 | 82 |  |
+| TABLE83 | 83 |  |
+| TABLE84 | 84 |  |
+| TABLE85 | 85 |  |
+| TABLE86 | 86 |  |
+| TABLE87 | 87 |  |
+| TABLE88 | 88 |  |
+| TABLE89 | 89 |  |
+| TABLE90 | 90 |  |
+| TABLE91 | 91 |  |
+| TABLE92 | 92 |  |
+| TABLE93 | 93 |  |
+| TABLE94 | 94 |  |
+| TABLE95 | 95 |  |
+| TABLE96 | 96 |  |
+| TABLE97 | 97 |  |
+| TABLE98 | 98 |  |
+| TABLE99 | 99 |  |
+| TABLE100 | 100 |  |
+| TABLE101 | 101 |  |
+| TABLE102 | 102 |  |
+| TABLE103 | 103 |  |
+| TABLE104 | 104 |  |
+| TABLE105 | 105 |  |
+| TABLE106 | 106 |  |
+| TABLE107 | 107 |  |
+| TABLE108 | 108 |  |
+| TABLE109 | 109 |  |
+| TABLE110 | 110 |  |
+| TABLE111 | 111 |  |
+| TABLE112 | 112 |  |
+| TABLE113 | 113 |  |
+| TABLE114 | 114 |  |
+| TABLE115 | 115 |  |
+| TABLE116 | 116 |  |
+| TABLE117 | 117 |  |
+| TABLE118 | 118 |  |
+| TABLE119 | 119 |  |
+| TABLE120 | 120 |  |
+| TABLE121 | 121 |  |
+| TABLE122 | 122 |  |
+| TABLE123 | 123 |  |
+| TABLE124 | 124 |  |
+| TABLE125 | 125 |  |
+| TABLE126 | 126 |  |
+| TABLE127 | 127 |  |
+| TABLE128 | 128 |  |
+| TABLE129 | 129 |  |
+| TABLE130 | 130 |  |
+| TABLE131 | 131 |  |
+| TABLE132 | 132 |  |
+| TABLE133 | 133 |  |
+| TABLE134 | 134 |  |
+| TABLE135 | 135 |  |
+| TABLE136 | 136 |  |
+| TABLE137 | 137 |  |
+| TABLE138 | 138 |  |
+| TABLE139 | 139 |  |
+| TABLE140 | 140 |  |
+| TABLE141 | 141 |  |
+| TABLE142 | 142 |  |
+| TABLE143 | 143 |  |
+| TABLE144 | 144 |  |
+| TABLE145 | 145 |  |
+| TABLE146 | 146 |  |
+| TABLE147 | 147 |  |
+| TABLE148 | 148 |  |
+| TABLE149 | 149 |  |
+| TABLE150 | 150 |  |
+| TABLE151 | 151 |  |
+| TABLE152 | 152 |  |
+| TABLE153 | 153 |  |
+| TABLE154 | 154 |  |
+| TABLE155 | 155 |  |
+| TABLE156 | 156 |  |
+| TABLE157 | 157 |  |
+| TABLE158 | 158 |  |
+| TABLE159 | 159 |  |
+| TABLE160 | 160 |  |
+| TABLE161 | 161 |  |
+| TABLE162 | 162 |  |
+| TABLE163 | 163 |  |
+| TABLE164 | 164 |  |
+| TABLE165 | 165 |  |
+| TABLE166 | 166 |  |
+| TABLE167 | 167 |  |
+| TABLE168 | 168 |  |
+| TABLE169 | 169 |  |
+| TABLE170 | 170 |  |
+| TABLE171 | 171 |  |
+| TABLE172 | 172 |  |
+| TABLE173 | 173 |  |
+| TABLE174 | 174 |  |
+| TABLE175 | 175 |  |
+| TABLE176 | 176 |  |
+| TABLE177 | 177 |  |
+| TABLE178 | 178 |  |
+| TABLE179 | 179 |  |
+| TABLE180 | 180 |  |
+| TABLE181 | 181 |  |
+| TABLE182 | 182 |  |
+| TABLE183 | 183 |  |
+| TABLE184 | 184 |  |
+| TABLE185 | 185 |  |
+| TABLE186 | 186 |  |
+| TABLE187 | 187 |  |
+| TABLE188 | 188 |  |
+| TABLE189 | 189 |  |
+| TABLE190 | 190 |  |
+| TABLE191 | 191 |  |
+| TABLE192 | 192 |  |
+| TABLE193 | 193 |  |
+| TABLE194 | 194 |  |
+| TABLE195 | 195 |  |
+| TABLE196 | 196 |  |
+| TABLE197 | 197 |  |
+| TABLE198 | 198 |  |
+| TABLE199 | 199 |  |
+| TABLE200 | 200 |  |
+| TABLE201 | 201 |  |
+| TABLE202 | 202 |  |
+| TABLE203 | 203 |  |
+| TABLE204 | 204 |  |
+| TABLE205 | 205 |  |
+| TABLE206 | 206 |  |
+| TABLE207 | 207 |  |
+| TABLE208 | 208 |  |
+| TABLE209 | 209 |  |
+| TABLE210 | 210 |  |
+| TABLE211 | 211 |  |
+| TABLE212 | 212 |  |
+| TABLE213 | 213 |  |
+| TABLE214 | 214 |  |
+| TABLE215 | 215 |  |
+| TABLE216 | 216 |  |
+| TABLE217 | 217 |  |
+| TABLE218 | 218 |  |
+| TABLE219 | 219 |  |
+| TABLE220 | 220 |  |
+| TABLE221 | 221 |  |
+| TABLE222 | 222 |  |
+| TABLE223 | 223 |  |
+| TABLE224 | 224 |  |
+| TABLE225 | 225 |  |
+| TABLE226 | 226 |  |
+| TABLE227 | 227 |  |
+| TABLE228 | 228 |  |
+| TABLE229 | 229 |  |
+| TABLE230 | 230 |  |
+| TABLE231 | 231 |  |
+| TABLE232 | 232 |  |
+| TABLE233 | 233 |  |
+| TABLE234 | 234 |  |
+| TABLE235 | 235 |  |
+| TABLE236 | 236 |  |
+| TABLE237 | 237 |  |
+| TABLE238 | 238 |  |
+| TABLE239 | 239 |  |
+| TABLE240 | 240 |  |
+| TABLE241 | 241 |  |
+| TABLE242 | 242 |  |
+| TABLE243 | 243 |  |
+| TABLE244 | 244 |  |
+| TABLE245 | 245 |  |
+| TABLE246 | 246 |  |
+| TABLE247 | 247 |  |
+| TABLE248 | 248 |  |
+| TABLE249 | 249 |  |
+| TABLE250 | 250 |  |
+| TABLE251 | 251 |  |
+| TABLE252 | 252 |  |
+| TABLE_DEFAULT | 253 |  |
+| TABLE_MAIN | 254 |  |
+| TABLE_LOCAL | 255 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersScope"></a>
+
+### NethelpersScope
+NethelpersScope is an address scope.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| SCOPE_GLOBAL | 0 |  |
+| SCOPE_SITE | 200 |  |
+| SCOPE_LINK | 253 |  |
+| SCOPE_HOST | 254 |  |
+| SCOPE_NOWHERE | 255 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersVLANProtocol"></a>
+
+### NethelpersVLANProtocol
+NethelpersVLANProtocol is a VLAN protocol.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_VLANPROTOCOL_UNSPECIFIED | 0 |  |
+| VLAN_PROTOCOL8021_Q | 33024 |  |
+| VLAN_PROTOCOL8021_AD | 34984 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NethelpersWOLMode"></a>
+
+### NethelpersWOLMode
+NethelpersWOLMode wraps ethtool.WOLMode for YAML marshaling.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| NETHELPERS_WOLMODE_UNSPECIFIED | 0 |  |
+| WOL_MODE_PHY | 1 |  |
+| WOL_MODE_UNICAST | 2 |  |
+| WOL_MODE_MULTICAST | 4 |  |
+| WOL_MODE_BROADCAST | 8 |  |
+| WOL_MODE_MAGIC | 32 |  |
+| WOL_MODE_MAGIC_SECURE | 64 |  |
+| WOL_MODE_FILTER | 128 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NetworkConfigLayer"></a>
+
+### NetworkConfigLayer
+NetworkConfigLayer describes network configuration layers, with lowest priority first.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| CONFIG_DEFAULT | 0 |  |
+| CONFIG_CMDLINE | 1 |  |
+| CONFIG_PLATFORM | 2 |  |
+| CONFIG_OPERATOR | 3 |  |
+| CONFIG_MACHINE_CONFIGURATION | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.NetworkOperator"></a>
+
+### NetworkOperator
+NetworkOperator enumerates Talos network operators.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| OPERATOR_DHCP4 | 0 |  |
+| OPERATOR_DHCP6 | 1 |  |
+| OPERATOR_VIP | 2 |  |
+| OPERATOR_LLDP | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeFIPSState"></a>
+
+### RuntimeFIPSState
+RuntimeFIPSState describes the current FIPS status.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| FIPS_STATE_DISABLED | 0 |  |
+| FIPS_STATE_ENABLED | 1 |  |
+| FIPS_STATE_STRICT | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeKernelModuleState"></a>
+
+### RuntimeKernelModuleState
+RuntimeKernelModuleState represents the operational state of a kernel module.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| KERNEL_MODULE_STATE_LIVE | 0 |  |
+| KERNEL_MODULE_STATE_LOADING | 1 |  |
+| KERNEL_MODULE_STATE_UNLOADING | 2 |  |
+| KERNEL_MODULE_STATE_BUILTIN | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeKernelModuleType"></a>
+
+### RuntimeKernelModuleType
+RuntimeKernelModuleType represents whether a kernel module is built into the kernel or dynamically loaded.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| KERNEL_MODULE_TYPE_UNKNOWN | 0 |  |
+| KERNEL_MODULE_TYPE_BUILTIN | 1 |  |
+| KERNEL_MODULE_TYPE_DYNAMIC | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeLockdownState"></a>
+
+### RuntimeLockdownState
+RuntimeLockdownState describes the current kernel lockdown level.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| LOCKDOWN_STATE_NONE | 0 |  |
+| LOCKDOWN_STATE_INTEGRITY | 1 |  |
+| LOCKDOWN_STATE_CONFIDENTIALITY | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeMachineStage"></a>
+
+### RuntimeMachineStage
+RuntimeMachineStage describes the stage of the machine boot/run process.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| MACHINE_STAGE_UNKNOWN | 0 |  |
+| MACHINE_STAGE_BOOTING | 1 |  |
+| MACHINE_STAGE_INSTALLING | 2 |  |
+| MACHINE_STAGE_MAINTENANCE | 3 |  |
+| MACHINE_STAGE_RUNNING | 4 |  |
+| MACHINE_STAGE_REBOOTING | 5 |  |
+| MACHINE_STAGE_SHUTTING_DOWN | 6 |  |
+| MACHINE_STAGE_RESETTING | 7 |  |
+| MACHINE_STAGE_UPGRADING | 8 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeSELinuxState"></a>
+
+### RuntimeSELinuxState
+RuntimeSELinuxState describes the current SELinux status.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| SE_LINUX_STATE_DISABLED | 0 |  |
+| SE_LINUX_STATE_PERMISSIVE | 1 |  |
+| SE_LINUX_STATE_ENFORCING | 2 |  |
+
+
+
+<a name="talos.resource.definitions.enums.RuntimeUnattendedInstallPhase"></a>
+
+### RuntimeUnattendedInstallPhase
+RuntimeUnattendedInstallPhase describes the phase of the unattended install.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| UNATTENDED_INSTALL_PHASE_PENDING | 0 |  |
+| UNATTENDED_INSTALL_PHASE_INSTALLING | 1 |  |
+| UNATTENDED_INSTALL_PHASE_INSTALLED | 2 |  |
+| UNATTENDED_INSTALL_PHASE_WAITING_FOR_REBOOT | 3 |  |
+| UNATTENDED_INSTALL_PHASE_FAILED | 4 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageLVMLogicalVolumeType"></a>
+
+### StorageLVMLogicalVolumeType
+StorageLVMLogicalVolumeType describes the layout of an LVM logical volume.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| LVM_LOGICAL_VOLUME_TYPE_LINEAR | 0 |  |
+| LVM_LOGICAL_VOLUME_TYPE_RAID1 | 1 |  |
+| LVM_LOGICAL_VOLUME_TYPE_RAID0 | 2 |  |
+| LVM_LOGICAL_VOLUME_TYPE_RAID10 | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageMDArrayPhase"></a>
+
+### StorageMDArrayPhase
+StorageMDArrayPhase describes the provisioning/sync state of an MD array.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| MD_ARRAY_PHASE_UNKNOWN | 0 |  |
+| MD_ARRAY_PHASE_WAITING | 1 |  |
+| MD_ARRAY_PHASE_REBUILDING | 2 |  |
+| MD_ARRAY_PHASE_READY | 3 |  |
+| MD_ARRAY_PHASE_ERROR | 4 |  |
+| MD_ARRAY_PHASE_DEGRADED | 5 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageMDLevel"></a>
+
+### StorageMDLevel
+StorageMDLevel describes the RAID level of an MD (software RAID) array.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| MD_LEVEL_RAID1 | 0 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageMDMetadata"></a>
+
+### StorageMDMetadata
+StorageMDMetadata describes the on-disk metadata format of an MD (software RAID) array.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| MD_METADATA10 | 0 |  |
+| MD_METADATA12 | 1 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageStoragePoolPhase"></a>
+
+### StorageStoragePoolPhase
+StorageStoragePoolPhase describes observed pool attachability, not COSI metadata lifecycle.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| STORAGE_POOL_PHASE_UNKNOWN | 0 |  |
+| STORAGE_POOL_PHASE_NOT_READY | 1 |  |
+| STORAGE_POOL_PHASE_READY | 2 |  |
+| STORAGE_POOL_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageStoragePoolVolumeCopyPhase"></a>
+
+### StorageStoragePoolVolumeCopyPhase
+StorageStoragePoolVolumeCopyPhase describes a copy attempt independently of attachability.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| STORAGE_POOL_VOLUME_COPY_PHASE_UNKNOWN | 0 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_WAITING | 1 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_QUEUED | 2 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_RUNNING | 3 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_CANCELLING | 4 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_SUCCEEDED | 5 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_FAILED | 6 |  |
+| STORAGE_POOL_VOLUME_COPY_PHASE_SOURCE_REQUIRED | 7 |  |
+
+
+
+<a name="talos.resource.definitions.enums.StorageStoragePoolVolumePhase"></a>
+
+### StorageStoragePoolVolumePhase
+StorageStoragePoolVolumePhase describes observed volume attachability, not COSI metadata lifecycle.
+
+| Name | Number | Description |
+| ---- | ------ | ----------- |
+| STORAGE_POOL_VOLUME_PHASE_UNKNOWN | 0 |  |
+| STORAGE_POOL_VOLUME_PHASE_NOT_READY | 1 |  |
+| STORAGE_POOL_VOLUME_PHASE_READY | 2 |  |
+| STORAGE_POOL_VOLUME_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
+
+
+ <!-- end enums -->
+
+ <!-- end HasExtensions -->
+
+ <!-- end services -->
+
+
+
 <a name="machine/hypervisor.proto"></a>
 <p align="right"><a href="#top">Top</a></p>
 
@@ -1715,6 +3430,152 @@ DebugService provides debugging and inspection capabilities for a Talos node.
 | Field | Type | Label | Description |
 | ----- | ---- | ----- | ----------- |
 | data | [bytes](#bytes) |  |  |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateAbortRequest"></a>
+
+### VirtualMachineMigrateAbortRequest
+
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| name | [string](#string) |  | Name of the virtual machine whose migration is aborted. |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateAbortResponse"></a>
+
+### VirtualMachineMigrateAbortResponse
+
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateDataProgress"></a>
+
+### VirtualMachineMigrateDataProgress
+VirtualMachineMigrateDataProgress counts the bytes of one kind of data a migration transfers.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| total | [uint64](#uint64) |  | Bytes to transfer. |
+| processed | [uint64](#uint64) |  | Bytes transferred. |
+| remaining | [uint64](#uint64) |  | Bytes left to transfer. |
+| bytes_per_second | [uint64](#uint64) |  | Rate of the transfer, in bytes per second. |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateEndRequest"></a>
+
+### VirtualMachineMigrateEndRequest
+
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| name | [string](#string) |  | Name of the virtual machine whose migration ends. |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateEndResponse"></a>
+
+### VirtualMachineMigrateEndResponse
+
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateIncomingRequest"></a>
+
+### VirtualMachineMigrateIncomingRequest
+
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| name | [string](#string) |  | Name of the virtual machine. |
+| source_address | [string](#string) |  | Address of the source host, the only peer allowed on the opened port. |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateIncomingResponse"></a>
+
+### VirtualMachineMigrateIncomingResponse
+
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| port | [uint32](#uint32) |  | TCP port of the tunnel the source host connects to. |
+| certificate | [bytes](#bytes) |  | Certificate of the tunnel, DER encoded. The source host accepts this certificate only. |
+| token | [bytes](#bytes) |  | Secret the source host presents on every connection of the tunnel (32 random bytes). |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateRequest"></a>
+
+### VirtualMachineMigrateRequest
+
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| name | [string](#string) |  | Name of the virtual machine, which must be running and ready. |
+| destination_address | [string](#string) |  | Address of the destination host. |
+| destination_port | [uint32](#uint32) |  | Port returned by MigrateIncoming on the destination host. |
+| allow_unsafe | [bool](#bool) |  | Let libvirt migrate disks it does not consider safe on shared storage (cache mode). |
+| bandwidth_mib_per_second | [uint64](#uint64) |  | Bandwidth limit of the migration, in MiB/s. Zero means no limit. |
+| max_downtime_ms | [uint64](#uint64) |  | Maximum time the guest may be paused at the end of the migration, in milliseconds. Zero keeps libvirt's default. |
+| destination_certificate | [bytes](#bytes) |  | Certificate returned by MigrateIncoming on the destination host, DER encoded. Required. |
+| token | [bytes](#bytes) |  | Token returned by MigrateIncoming on the destination host. Required. |
+| progress_timeout | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time without anything transferred after which this host aborts the migration. Zero means 150 seconds. |
+| completion_timeout | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time after which this host aborts a migration which has not completed. Zero means 150 seconds per GiB of data to transfer, memory and disks. |
+
+
+
+
+
+
+<a name="machine.VirtualMachineMigrateResponse"></a>
+
+### VirtualMachineMigrateResponse
+VirtualMachineMigrateResponse reports the progress of a migration on the source host.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| phase | [talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase) |  | Phase of the migration on this host. |
+| memory | [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress) |  | Progress of the guest memory. |
+| memory_pass | [uint64](#uint64) |  | Pass over the guest memory, which starts again for the pages the guest dirtied. |
+| memory_dirty_bytes_per_second | [uint64](#uint64) |  | Memory the guest dirties, in bytes per second. |
+| disks | [VirtualMachineMigrateDataProgress](#machine.VirtualMachineMigrateDataProgress) |  | Progress of the disks, which no migration copies yet. |
+| downtime | [google.protobuf.Duration](#google.protobuf.Duration) |  | Pause of the guest: the expected one while migrating. |
+| elapsed | [google.protobuf.Duration](#google.protobuf.Duration) |  | Time the migration has lasted. |
 
 
 
@@ -1834,6 +3695,10 @@ HypervisorService exposes virtual machine APIs.
 | Stop | [VirtualMachineStopRequest](#machine.VirtualMachineStopRequest) | [VirtualMachineStopResponse](#machine.VirtualMachineStopResponse) | Stop temporarily overrides a virtual machine's power state to stopped for the current host boot. The machine configuration is unchanged; a host reboot drops the override. |
 | Reboot | [VirtualMachineRebootRequest](#machine.VirtualMachineRebootRequest) | [VirtualMachineRebootResponse](#machine.VirtualMachineRebootResponse) | Reboot restarts a running virtual machine, leaving the machine configuration alone. |
 | Screenshot | [VirtualMachineScreenshotRequest](#machine.VirtualMachineScreenshotRequest) | [.common.Data](#common.Data) stream | Screenshot captures the current display of a running virtual machine. The image is PNG, streamed in chunks. It is at the guest's native resolution, unless the request bounds its size, in which case it is scaled down to fit, keeping its aspect ratio. An error after the first chunk aborts the stream, and the received data must be discarded. |
+| MigrateIncoming | [VirtualMachineMigrateIncomingRequest](#machine.VirtualMachineMigrateIncomingRequest) | [VirtualMachineMigrateIncomingResponse](#machine.VirtualMachineMigrateIncomingResponse) | MigrateIncoming prepares this host to receive a virtual machine from another host. It overrides the power state to incoming for the current host boot: the disks and the cloud-init seed are made ready, nothing is started, and a domain which arrives by migration is claimed. It also opens an ephemeral TCP port, for the source host only, which carries the migration in a TLS 1.3 tunnel with a key and a certificate made for this migration alone, and a random token. The tunnel reaches this host's QEMU daemon and the sockets of the incoming QEMU. The response returns the certificate and the token, which the caller gives to the source host in Migrate. The port closes after 15 minutes, which does not cut a migration under way, or when MigrateEnd is called. |
+| Migrate | [VirtualMachineMigrateRequest](#machine.VirtualMachineMigrateRequest) | [VirtualMachineMigrateResponse](#machine.VirtualMachineMigrateResponse) stream | Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming. The disks stay where they are: they must be on storage both hosts mount. The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its certificate only, and presents the token to it. The migration belongs to this host, not to the call: it goes on when the caller goes away, and the call reports its progress, about once a second. The call ends with the migration: with OK when it completed, with Aborted when it failed and the virtual machine stayed on this host, and with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists when the virtual machine is being migrated already. This host aborts the migration by itself when libvirt reports no migration job a minute after the call, when nothing is transferred for the progress timeout, or when it lasts longer than the completion timeout. |
+| MigrateAbort | [VirtualMachineMigrateAbortRequest](#machine.VirtualMachineMigrateAbortRequest) | [VirtualMachineMigrateAbortResponse](#machine.VirtualMachineMigrateAbortResponse) | MigrateAbort asks this host, the source of a migration under way, to abort it. The running Migrate call then fails, and the virtual machine stays on this host. It fails with FailedPrecondition when no migration of the virtual machine is under way. |
+| MigrateEnd | [VirtualMachineMigrateEndRequest](#machine.VirtualMachineMigrateEndRequest) | [VirtualMachineMigrateEndResponse](#machine.VirtualMachineMigrateEndResponse) | MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other power override is kept while this host declares the virtual machine, and dropped once it does not. It fails with FailedPrecondition when the migrated override would be dropped while this host still declares the virtual machine, as that would start again a guest which has left. Ending a migration which is over, or never began, is not an error. |
 
  <!-- end services -->
 
@@ -5800,1675 +7665,6 @@ MachineType matches machine.Type constants.
 
 
 
-<a name="resource/definitions/enums/enums.proto"></a>
-<p align="right"><a href="#top">Top</a></p>
-
-## resource/definitions/enums/enums.proto
-
-
- <!-- end messages -->
-
-
-<a name="talos.resource.definitions.enums.BlockEncryptionKeyType"></a>
-
-### BlockEncryptionKeyType
-BlockEncryptionKeyType describes encryption key type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ENCRYPTION_KEY_STATIC | 0 |  |
-| ENCRYPTION_KEY_NODE_ID | 1 |  |
-| ENCRYPTION_KEY_KMS | 2 |  |
-| ENCRYPTION_KEY_TPM | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockEncryptionProviderType"></a>
-
-### BlockEncryptionProviderType
-BlockEncryptionProviderType describes encryption provider type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ENCRYPTION_PROVIDER_NONE | 0 |  |
-| ENCRYPTION_PROVIDER_LUKS2 | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockFSParameterType"></a>
-
-### BlockFSParameterType
-BlockFSParameterType describes Filesystem Parameter type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| FS_PARAMETER_TYPE_STRING_VALUE | 0 |  |
-| FS_PARAMETER_TYPE_BOOLEAN_VALUE | 1 |  |
-| FS_PARAMETER_TYPE_BINARY_VALUE | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockFilesystemType"></a>
-
-### BlockFilesystemType
-BlockFilesystemType describes filesystem type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| FILESYSTEM_TYPE_NONE | 0 |  |
-| FILESYSTEM_TYPE_XFS | 1 |  |
-| FILESYSTEM_TYPE_VFAT | 2 |  |
-| FILESYSTEM_TYPE_EXT4 | 3 |  |
-| FILESYSTEM_TYPE_ISO9660 | 4 |  |
-| FILESYSTEM_TYPE_SWAP | 5 |  |
-| FILESYSTEM_TYPE_VIRTIOFS | 6 |  |
-| FILESYSTEM_TYPE_BTRFS | 7 |  |
-| FILESYSTEM_TYPE_NFS | 8 |  |
-| FILESYSTEM_TYPE_TMPFS | 9 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockNFSLocking"></a>
-
-### BlockNFSLocking
-BlockNFSLocking controls NFSv3 lock coordination.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NFS_LOCKING_LOCAL | 0 |  |
-| NFS_LOCKING_REMOTE | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockNFSRecovery"></a>
-
-### BlockNFSRecovery
-BlockNFSRecovery controls client behavior after an NFS request times out.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NFS_RECOVERY_HARD | 0 |  |
-| NFS_RECOVERY_SOFT | 1 |  |
-| NFS_RECOVERY_SOFT_ERROR | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockNFSSecurity"></a>
-
-### BlockNFSSecurity
-BlockNFSSecurity identifies an NFS RPC security flavor.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NFS_SECURITY_NONE | 0 |  |
-| NFS_SECURITY_SYS | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockNFSTransport"></a>
-
-### BlockNFSTransport
-BlockNFSTransport identifies an NFS transport protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NFS_TRANSPORT_TCP | 0 |  |
-| NFS_TRANSPORT_TCP6 | 1 |  |
-| NFS_TRANSPORT_UDP | 2 |  |
-| NFS_TRANSPORT_UDP6 | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockNFSVersion"></a>
-
-### BlockNFSVersion
-BlockNFSVersion describes an NFS protocol version.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NFS_VERSION3 | 0 |  |
-| NFS_VERSION4 | 1 |  |
-| NFS_VERSION4_POINT1 | 2 |  |
-| NFS_VERSION4_POINT2 | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockVolumePhase"></a>
-
-### BlockVolumePhase
-BlockVolumePhase describes volume phase.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VOLUME_PHASE_WAITING | 0 |  |
-| VOLUME_PHASE_FAILED | 1 |  |
-| VOLUME_PHASE_MISSING | 2 |  |
-| VOLUME_PHASE_LOCATED | 3 |  |
-| VOLUME_PHASE_PROVISIONED | 4 |  |
-| VOLUME_PHASE_PREPARED | 5 |  |
-| VOLUME_PHASE_READY | 6 |  |
-| VOLUME_PHASE_CLOSED | 7 |  |
-
-
-
-<a name="talos.resource.definitions.enums.BlockVolumeType"></a>
-
-### BlockVolumeType
-BlockVolumeType describes volume type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VOLUME_TYPE_PARTITION | 0 |  |
-| VOLUME_TYPE_DISK | 1 |  |
-| VOLUME_TYPE_TMPFS | 2 |  |
-| VOLUME_TYPE_DIRECTORY | 3 |  |
-| VOLUME_TYPE_SYMLINK | 4 |  |
-| VOLUME_TYPE_OVERLAY | 5 |  |
-| VOLUME_TYPE_EXTERNAL | 6 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerDependencyCondition"></a>
-
-### ContainersContainerDependencyCondition
-ContainersContainerDependencyCondition describes what a container waits for in a container it depends on.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_DEPENDENCY_CONDITION_RUNNING | 0 |  |
-| CONTAINER_DEPENDENCY_CONDITION_SUCCEEDED | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerHealth"></a>
-
-### ContainersContainerHealth
-ContainersContainerHealth is the coarse user-facing status.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_HEALTH_PENDING | 0 |  |
-| CONTAINER_HEALTH_PULLING | 1 |  |
-| CONTAINER_HEALTH_HEALTHY | 2 |  |
-| CONTAINER_HEALTH_DEGRADED | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerImagePhase"></a>
-
-### ContainersContainerImagePhase
-ContainersContainerImagePhase describes the state of a container's image pull.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_IMAGE_PHASE_PENDING | 0 |  |
-| CONTAINER_IMAGE_PHASE_PULLING | 1 |  |
-| CONTAINER_IMAGE_PHASE_READY | 2 |  |
-| CONTAINER_IMAGE_PHASE_FAILED | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerInstancePhase"></a>
-
-### ContainersContainerInstancePhase
-ContainersContainerInstancePhase describes the state of a container instance's execution.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_INSTANCE_PHASE_CREATED | 0 |  |
-| CONTAINER_INSTANCE_PHASE_RUNNING | 1 |  |
-| CONTAINER_INSTANCE_PHASE_TERMINATED | 2 |  |
-| CONTAINER_INSTANCE_PHASE_FAILED | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerRestartPolicy"></a>
-
-### ContainersContainerRestartPolicy
-ContainersContainerRestartPolicy describes when a container is restarted after it exits.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_RESTART_POLICY_ALWAYS | 0 |  |
-| CONTAINER_RESTART_POLICY_ON_FAILURE | 1 |  |
-| CONTAINER_RESTART_POLICY_NEVER | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.ContainersContainerState"></a>
-
-### ContainersContainerState
-ContainersContainerState describes where a container is in its lifecycle (internal representation).
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTAINER_STATE_PENDING | 0 |  |
-| CONTAINER_STATE_PULLING | 1 |  |
-| CONTAINER_STATE_STARTING | 2 |  |
-| CONTAINER_STATE_RUNNING | 3 |  |
-| CONTAINER_STATE_EXITED | 4 |  |
-| CONTAINER_STATE_BACKOFF | 5 |  |
-| CONTAINER_STATE_STOPPING | 6 |  |
-| CONTAINER_STATE_SUCCEEDED | 7 |  |
-| CONTAINER_STATE_FAILED | 8 |  |
-
-
-
-<a name="talos.resource.definitions.enums.CriImageCacheCopyStatus"></a>
-
-### CriImageCacheCopyStatus
-CriImageCacheCopyStatus describes image cache copy status type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| IMAGE_CACHE_COPY_STATUS_UNKNOWN | 0 |  |
-| IMAGE_CACHE_COPY_STATUS_SKIPPED | 1 |  |
-| IMAGE_CACHE_COPY_STATUS_PENDING | 2 |  |
-| IMAGE_CACHE_COPY_STATUS_READY | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.CriImageCacheStatus"></a>
-
-### CriImageCacheStatus
-CriImageCacheStatus describes image cache status type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| IMAGE_CACHE_STATUS_UNKNOWN | 0 |  |
-| IMAGE_CACHE_STATUS_DISABLED | 1 |  |
-| IMAGE_CACHE_STATUS_PREPARING | 2 |  |
-| IMAGE_CACHE_STATUS_READY | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.EtcdMembershipPhase"></a>
-
-### EtcdMembershipPhase
-EtcdMembershipPhase describes the phase of the etcd cluster membership of this machine.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| MEMBERSHIP_PHASE_PREPARING | 0 | MembershipPhasePreparing means that the prerequisites (etcd spec, PKI, etcd data volume) are not ready yet. |
-| MEMBERSHIP_PHASE_JOINING | 1 | MembershipPhaseJoining means that the etcd data is empty, and the machine is either trying to join an existing etcd cluster, or it is waiting for the bootstrap request. |
-| MEMBERSHIP_PHASE_LEARNER | 2 | MembershipPhaseLearner means that the machine joined the etcd cluster as a learner, and it is not promoted to a voting member yet.<br><br>The etcd data of a learner is disposable: if etcd is interrupted in this phase, the data is wiped, and the machine joins the cluster from scratch. |
-| MEMBERSHIP_PHASE_MEMBER | 3 | MembershipPhaseMember means that the machine is a (voting) member of the etcd cluster. |
-| MEMBERSHIP_PHASE_LEAVING | 4 | MembershipPhaseLeaving means that the machine is in the process of leaving the etcd cluster. |
-| MEMBERSHIP_PHASE_LEFT | 5 | MembershipPhaseLeft means that the machine left the etcd cluster, and the etcd data was wiped. |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorCloudInitPhase"></a>
-
-### HypervisorCloudInitPhase
-HypervisorCloudInitPhase describes observed seed availability, not COSI metadata lifecycle.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CLOUD_INIT_PHASE_UNKNOWN | 0 |  |
-| CLOUD_INIT_PHASE_NOT_READY | 1 |  |
-| CLOUD_INIT_PHASE_READY | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorContentLibraryPhase"></a>
-
-### HypervisorContentLibraryPhase
-HypervisorContentLibraryPhase describes observed library availability, not COSI metadata lifecycle.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONTENT_LIBRARY_PHASE_UNKNOWN | 0 |  |
-| CONTENT_LIBRARY_PHASE_NOT_READY | 1 |  |
-| CONTENT_LIBRARY_PHASE_READY | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorVirtualMachineDiskPhase"></a>
-
-### HypervisorVirtualMachineDiskPhase
-HypervisorVirtualMachineDiskPhase describes observed disk attachability, not COSI metadata lifecycle.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_DISK_PHASE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_DISK_PHASE_NOT_READY | 1 |  |
-| VIRTUAL_MACHINE_DISK_PHASE_READY | 2 |  |
-| VIRTUAL_MACHINE_DISK_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersPowerState"></a>
-
-### HypervisorhelpersPowerState
-HypervisorhelpersPowerState is the power state a virtual machine is driven towards.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| POWER_STATE_UNKNOWN | 0 |  |
-| POWER_STATE_RUNNING | 1 |  |
-| POWER_STATE_STOPPED | 2 |  |
-| POWER_STATE_SUSPENDED | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskBus"></a>
-
-### HypervisorhelpersVirtualMachineDiskBus
-HypervisorhelpersVirtualMachineDiskBus is the controller a disk is attached to.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_DISK_BUS_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_DISK_BUS_VIRTIO | 1 |  |
-| VIRTUAL_MACHINE_DISK_BUS_SCSI | 2 |  |
-| VIRTUAL_MACHINE_DISK_BUS_SATA | 3 |  |
-| VIRTUAL_MACHINE_DISK_BUS_NV_ME | 4 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskFormat"></a>
-
-### HypervisorhelpersVirtualMachineDiskFormat
-HypervisorhelpersVirtualMachineDiskFormat is the on-disk format of a virtual machine disk.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_DISK_FORMAT_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_DISK_FORMAT_RAW | 1 |  |
-| VIRTUAL_MACHINE_DISK_FORMAT_QCOW2 | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineDiskType"></a>
-
-### HypervisorhelpersVirtualMachineDiskType
-HypervisorhelpersVirtualMachineDiskType is the kind of device a disk is presented as.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_DISK_TYPE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_DISK_TYPE_DISK | 1 |  |
-| VIRTUAL_MACHINE_DISK_TYPE_CDROM | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineFirmwareType"></a>
-
-### HypervisorhelpersVirtualMachineFirmwareType
-HypervisorhelpersVirtualMachineFirmwareType is the firmware a virtual machine boots.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_FIRMWARE_TYPE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_FIRMWARE_TYPE_UEFI | 1 |  |
-| VIRTUAL_MACHINE_FIRMWARE_TYPE_BIOS | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineInterfaceAttachment"></a>
-
-### HypervisorhelpersVirtualMachineInterfaceAttachment
-HypervisorhelpersVirtualMachineInterfaceAttachment is how a guest interface is attached to its host link.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_MACVTAP | 0 |  |
-| VIRTUAL_MACHINE_INTERFACE_ATTACHMENT_BRIDGE | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineNUMAMode"></a>
-
-### HypervisorhelpersVirtualMachineNUMAMode
-HypervisorhelpersVirtualMachineNUMAMode is how guest memory is bound to the host NUMA nodes it is placed on.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_NUMA_MODE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_NUMA_MODE_STRICT | 1 |  |
-| VIRTUAL_MACHINE_NUMA_MODE_PREFERRED | 2 |  |
-| VIRTUAL_MACHINE_NUMA_MODE_INTERLEAVE | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachinePowerState"></a>
-
-### HypervisorhelpersVirtualMachinePowerState
-HypervisorhelpersVirtualMachinePowerState is the observed power state of a virtual machine.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_POWER_STATE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_POWER_STATE_RUNNING | 1 |  |
-| VIRTUAL_MACHINE_POWER_STATE_STOPPED | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy"></a>
-
-### HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy
-HypervisorhelpersVirtualMachineProfileCPUFeaturePolicy selects a libvirt CPU feature policy.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_REQUIRE | 1 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_DISABLE | 2 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_OPTIONAL | 3 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_FORCE | 4 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_FEATURE_POLICY_FORBID | 5 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileCPUMode"></a>
-
-### HypervisorhelpersVirtualMachineProfileCPUMode
-HypervisorhelpersVirtualMachineProfileCPUMode selects the guest CPU exposure mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_PROFILE_CPU_MODE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_MODE_HOST_MODEL | 1 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_MODE_HOST_PASSTHROUGH | 2 |  |
-| VIRTUAL_MACHINE_PROFILE_CPU_MODE_CUSTOM | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfilePITTickPolicy"></a>
-
-### HypervisorhelpersVirtualMachineProfilePITTickPolicy
-HypervisorhelpersVirtualMachineProfilePITTickPolicy selects how the emulated PIT delivers ticks the guest missed.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_DELAY | 1 |  |
-| VIRTUAL_MACHINE_PROFILE_PIT_TICK_POLICY_DISCARD | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineProfileRTCTickPolicy"></a>
-
-### HypervisorhelpersVirtualMachineProfileRTCTickPolicy
-HypervisorhelpersVirtualMachineProfileRTCTickPolicy selects how the emulated RTC delivers ticks the guest missed.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_CATCHUP | 1 |  |
-| VIRTUAL_MACHINE_PROFILE_RTC_TICK_POLICY_DELAY | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.HypervisorhelpersVirtualMachineStage"></a>
-
-### HypervisorhelpersVirtualMachineStage
-HypervisorhelpersVirtualMachineStage describes how far the observed VM has converged to its desired state.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VIRTUAL_MACHINE_STAGE_UNKNOWN | 0 |  |
-| VIRTUAL_MACHINE_STAGE_PENDING | 1 |  |
-| VIRTUAL_MACHINE_STAGE_READY | 2 |  |
-| VIRTUAL_MACHINE_STAGE_ERROR | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.KubespanPeerState"></a>
-
-### KubespanPeerState
-KubespanPeerState is KubeSpan peer current state.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| PEER_STATE_UNKNOWN | 0 |  |
-| PEER_STATE_UP | 1 |  |
-| PEER_STATE_DOWN | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.MachineType"></a>
-
-### MachineType
-MachineType represents a machine type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| TYPE_UNKNOWN | 0 | TypeUnknown represents undefined node type, when there is no machine configuration yet. |
-| TYPE_INIT | 1 | TypeInit type designates the first control plane node to come up. You can think of it like a bootstrap node. This node will perform the initial steps to bootstrap the cluster -- generation of TLS assets, starting of the control plane, etc. |
-| TYPE_CONTROL_PLANE | 2 | TypeControlPlane designates the node as a control plane member. This means it will host etcd along with the Kubernetes controlplane components such as API Server, Controller Manager, Scheduler. |
-| TYPE_WORKER | 3 | TypeWorker designates the node as a worker node. This means it will be an available compute node for scheduling workloads. |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersADLACPActive"></a>
-
-### NethelpersADLACPActive
-NethelpersADLACPActive is ADLACPActive.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ADLACP_ACTIVE_OFF | 0 |  |
-| ADLACP_ACTIVE_ON | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersADSelect"></a>
-
-### NethelpersADSelect
-NethelpersADSelect is ADSelect.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| AD_SELECT_STABLE | 0 |  |
-| AD_SELECT_BANDWIDTH | 1 |  |
-| AD_SELECT_COUNT | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersARPAllTargets"></a>
-
-### NethelpersARPAllTargets
-NethelpersARPAllTargets is an ARP targets mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ARP_ALL_TARGETS_ANY | 0 |  |
-| ARP_ALL_TARGETS_ALL | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersARPValidate"></a>
-
-### NethelpersARPValidate
-NethelpersARPValidate is an ARP Validation mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ARP_VALIDATE_NONE | 0 |  |
-| ARP_VALIDATE_ACTIVE | 1 |  |
-| ARP_VALIDATE_BACKUP | 2 |  |
-| ARP_VALIDATE_ALL | 3 |  |
-| ARP_VALIDATE_FILTER | 4 |  |
-| ARP_VALIDATE_FILTER_ACTIVE | 5 |  |
-| ARP_VALIDATE_FILTER_BACKUP | 6 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersAddressFlag"></a>
-
-### NethelpersAddressFlag
-NethelpersAddressFlag wraps IFF_* constants.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_ADDRESSFLAG_UNSPECIFIED | 0 |  |
-| ADDRESS_TEMPORARY | 1 |  |
-| ADDRESS_NO_DAD | 2 |  |
-| ADDRESS_OPTIMISTIC | 4 |  |
-| ADDRESS_DAD_FAILED | 8 |  |
-| ADDRESS_HOME | 16 |  |
-| ADDRESS_DEPRECATED | 32 |  |
-| ADDRESS_TENTATIVE | 64 |  |
-| ADDRESS_PERMANENT | 128 |  |
-| ADDRESS_MANAGEMENT_TEMP | 256 |  |
-| ADDRESS_NO_PREFIX_ROUTE | 512 |  |
-| ADDRESS_MC_AUTO_JOIN | 1024 |  |
-| ADDRESS_STABLE_PRIVACY | 2048 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersAddressSortAlgorithm"></a>
-
-### NethelpersAddressSortAlgorithm
-NethelpersAddressSortAlgorithm is an internal address sorting algorithm.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ADDRESS_SORT_ALGORITHM_V1 | 0 |  |
-| ADDRESS_SORT_ALGORITHM_V2 | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersAutoHostnameKind"></a>
-
-### NethelpersAutoHostnameKind
-NethelpersAutoHostnameKind is a kind of automatically generated hostname.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| AUTO_HOSTNAME_KIND_OFF | 0 |  |
-| AUTO_HOSTNAME_KIND_ADDR | 1 |  |
-| AUTO_HOSTNAME_KIND_STABLE | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersBGPSessionState"></a>
-
-### NethelpersBGPSessionState
-NethelpersBGPSessionState is the state of a BGP peering session (RFC 4271 FSM).
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| BGP_SESSION_STATE_UNKNOWN | 0 |  |
-| BGP_SESSION_STATE_IDLE | 1 |  |
-| BGP_SESSION_STATE_CONNECT | 2 |  |
-| BGP_SESSION_STATE_ACTIVE | 3 |  |
-| BGP_SESSION_STATE_OPEN_SENT | 4 |  |
-| BGP_SESSION_STATE_OPEN_CONFIRM | 5 |  |
-| BGP_SESSION_STATE_ESTABLISHED | 6 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersBondMode"></a>
-
-### NethelpersBondMode
-NethelpersBondMode is a bond mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| BOND_MODE_ROUNDROBIN | 0 |  |
-| BOND_MODE_ACTIVE_BACKUP | 1 |  |
-| BOND_MODE_XOR | 2 |  |
-| BOND_MODE_BROADCAST | 3 |  |
-| BOND_MODE8023_AD | 4 |  |
-| BOND_MODE_TLB | 5 |  |
-| BOND_MODE_ALB | 6 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersBondXmitHashPolicy"></a>
-
-### NethelpersBondXmitHashPolicy
-NethelpersBondXmitHashPolicy is a bond hash policy.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| BOND_XMIT_POLICY_LAYER2 | 0 |  |
-| BOND_XMIT_POLICY_LAYER34 | 1 |  |
-| BOND_XMIT_POLICY_LAYER23 | 2 |  |
-| BOND_XMIT_POLICY_ENCAP23 | 3 |  |
-| BOND_XMIT_POLICY_ENCAP34 | 4 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersClientIdentifier"></a>
-
-### NethelpersClientIdentifier
-NethelpersClientIdentifier is a DHCP client identifier.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CLIENT_IDENTIFIER_NONE | 0 |  |
-| CLIENT_IDENTIFIER_MAC | 1 |  |
-| CLIENT_IDENTIFIER_DUID | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersConntrackState"></a>
-
-### NethelpersConntrackState
-NethelpersConntrackState is a conntrack state.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_CONNTRACKSTATE_UNSPECIFIED | 0 |  |
-| CONNTRACK_STATE_NEW | 8 |  |
-| CONNTRACK_STATE_RELATED | 4 |  |
-| CONNTRACK_STATE_ESTABLISHED | 2 |  |
-| CONNTRACK_STATE_INVALID | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersDNSProtocol"></a>
-
-### NethelpersDNSProtocol
-NethelpersDNSProtocol is a kind of DNS protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| DNS_PROTOCOL_DEFAULT | 0 |  |
-| DNS_PROTOCOL_DNS_OVER_TLS | 1 |  |
-| DNS_PROTOCOL_DNS_OVER_HTTP | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersDuplex"></a>
-
-### NethelpersDuplex
-NethelpersDuplex wraps ethtool.Duplex for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| HALF | 0 |  |
-| FULL | 1 |  |
-| UNKNOWN | 255 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersFailOverMAC"></a>
-
-### NethelpersFailOverMAC
-NethelpersFailOverMAC is a MAC failover mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| FAIL_OVER_MAC_NONE | 0 |  |
-| FAIL_OVER_MAC_ACTIVE | 1 |  |
-| FAIL_OVER_MAC_FOLLOW | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersFamily"></a>
-
-### NethelpersFamily
-NethelpersFamily is a network family.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_FAMILY_UNSPECIFIED | 0 |  |
-| FAMILY_INET4 | 2 |  |
-| FAMILY_INET6 | 10 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersICMPType"></a>
-
-### NethelpersICMPType
-NethelpersICMPType is a ICMP or ICMPv6 packet type.
-
-ICMP and ICMPv6 type numbers overlap, so the constant should be used with the matching protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_ICMPTYPE_UNSPECIFIED | 0 |  |
-| ICMP_TYPE_TIMESTAMP_REQUEST | 13 |  |
-| ICMP_TYPE_TIMESTAMP_REPLY | 14 |  |
-| ICMP_TYPE_ADDRESS_MASK_REQUEST | 17 |  |
-| ICMP_TYPE_ADDRESS_MASK_REPLY | 18 |  |
-| ICM_PV6_TYPE_NEIGHBOR_SOLICITATION | 135 | ICMPv6 Neighbor Discovery message types (RFC 4861). |
-| ICM_PV6_TYPE_NEIGHBOR_ADVERTISEMENT | 136 |  |
-| ICM_PV6_TYPE_REDIRECT | 137 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersLACPRate"></a>
-
-### NethelpersLACPRate
-NethelpersLACPRate is a LACP rate.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| LACP_RATE_SLOW | 0 |  |
-| LACP_RATE_FAST | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersLinkType"></a>
-
-### NethelpersLinkType
-NethelpersLinkType is a link type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| LINK_NETROM | 0 |  |
-| LINK_ETHER | 1 |  |
-| LINK_EETHER | 2 |  |
-| LINK_AX25 | 3 |  |
-| LINK_PRONET | 4 |  |
-| LINK_CHAOS | 5 |  |
-| LINK_IEE802 | 6 |  |
-| LINK_ARCNET | 7 |  |
-| LINK_ATALK | 8 |  |
-| LINK_DLCI | 15 |  |
-| LINK_ATM | 19 |  |
-| LINK_METRICOM | 23 |  |
-| LINK_IEEE1394 | 24 |  |
-| LINK_EUI64 | 27 |  |
-| LINK_INFINIBAND | 32 |  |
-| LINK_SLIP | 256 |  |
-| LINK_CSLIP | 257 |  |
-| LINK_SLIP6 | 258 |  |
-| LINK_CSLIP6 | 259 |  |
-| LINK_RSRVD | 260 |  |
-| LINK_ADAPT | 264 |  |
-| LINK_ROSE | 270 |  |
-| LINK_X25 | 271 |  |
-| LINK_HWX25 | 272 |  |
-| LINK_CAN | 280 |  |
-| LINK_PPP | 512 |  |
-| LINK_CISCO | 513 |  |
-| LINK_HDLC | 513 |  |
-| LINK_LAPB | 516 |  |
-| LINK_DDCMP | 517 |  |
-| LINK_RAWHDLC | 518 |  |
-| LINK_TUNNEL | 768 |  |
-| LINK_TUNNEL6 | 769 |  |
-| LINK_FRAD | 770 |  |
-| LINK_SKIP | 771 |  |
-| LINK_LOOPBCK | 772 |  |
-| LINK_LOCALTLK | 773 |  |
-| LINK_FDDI | 774 |  |
-| LINK_BIF | 775 |  |
-| LINK_SIT | 776 |  |
-| LINK_IPDDP | 777 |  |
-| LINK_IPGRE | 778 |  |
-| LINK_PIMREG | 779 |  |
-| LINK_HIPPI | 780 |  |
-| LINK_ASH | 781 |  |
-| LINK_ECONET | 782 |  |
-| LINK_IRDA | 783 |  |
-| LINK_FCPP | 784 |  |
-| LINK_FCAL | 785 |  |
-| LINK_FCPL | 786 |  |
-| LINK_FCFABRIC | 787 |  |
-| LINK_FCFABRIC1 | 788 |  |
-| LINK_FCFABRIC2 | 789 |  |
-| LINK_FCFABRIC3 | 790 |  |
-| LINK_FCFABRIC4 | 791 |  |
-| LINK_FCFABRIC5 | 792 |  |
-| LINK_FCFABRIC6 | 793 |  |
-| LINK_FCFABRIC7 | 794 |  |
-| LINK_FCFABRIC8 | 795 |  |
-| LINK_FCFABRIC9 | 796 |  |
-| LINK_FCFABRIC10 | 797 |  |
-| LINK_FCFABRIC11 | 798 |  |
-| LINK_FCFABRIC12 | 799 |  |
-| LINK_IEE802TR | 800 |  |
-| LINK_IEE80211 | 801 |  |
-| LINK_IEE80211PRISM | 802 |  |
-| LINK_IEE80211_RADIOTAP | 803 |  |
-| LINK_IEE8021154 | 804 |  |
-| LINK_IEE8021154MONITOR | 805 |  |
-| LINK_PHONET | 820 |  |
-| LINK_PHONETPIPE | 821 |  |
-| LINK_CAIF | 822 |  |
-| LINK_IP6GRE | 823 |  |
-| LINK_NETLINK | 824 |  |
-| LINK6_LOWPAN | 825 |  |
-| LINK_VOID | 65535 |  |
-| LINK_NONE | 65534 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersMacvlanMode"></a>
-
-### NethelpersMacvlanMode
-NethelpersMacvlanMode is a MACVLAN operating mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_MACVLANMODE_UNSPECIFIED | 0 |  |
-| MACVLAN_MODE_PRIVATE | 1 |  |
-| MACVLAN_MODE_VEPA | 2 |  |
-| MACVLAN_MODE_BRIDGE | 4 |  |
-| MACVLAN_MODE_PASSTHRU | 8 |  |
-| MACVLAN_MODE_SOURCE | 16 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersMatchOperator"></a>
-
-### NethelpersMatchOperator
-NethelpersMatchOperator is a netfilter match operator.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| OPERATOR_EQUAL | 0 |  |
-| OPERATOR_NOT_EQUAL | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersNfTablesChainHook"></a>
-
-### NethelpersNfTablesChainHook
-NethelpersNfTablesChainHook wraps nftables.ChainHook for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CHAIN_HOOK_PREROUTING | 0 |  |
-| CHAIN_HOOK_INPUT | 1 |  |
-| CHAIN_HOOK_FORWARD | 2 |  |
-| CHAIN_HOOK_OUTPUT | 3 |  |
-| CHAIN_HOOK_POSTROUTING | 4 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersNfTablesChainPriority"></a>
-
-### NethelpersNfTablesChainPriority
-NethelpersNfTablesChainPriority wraps nftables.ChainPriority for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_NFTABLESCHAINPRIORITY_UNSPECIFIED | 0 |  |
-| CHAIN_PRIORITY_FIRST | -2147483648 |  |
-| CHAIN_PRIORITY_CONNTRACK_DEFRAG | -400 |  |
-| CHAIN_PRIORITY_RAW | -300 |  |
-| CHAIN_PRIORITY_SE_LINUX_FIRST | -225 |  |
-| CHAIN_PRIORITY_CONNTRACK | -200 |  |
-| CHAIN_PRIORITY_MANGLE | -150 |  |
-| CHAIN_PRIORITY_NAT_DEST | -100 |  |
-| CHAIN_PRIORITY_FILTER | 0 |  |
-| CHAIN_PRIORITY_SECURITY | 50 |  |
-| CHAIN_PRIORITY_NAT_SOURCE | 100 |  |
-| CHAIN_PRIORITY_SE_LINUX_LAST | 225 |  |
-| CHAIN_PRIORITY_CONNTRACK_HELPER | 300 |  |
-| CHAIN_PRIORITY_LAST | 2147483647 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersNfTablesVerdict"></a>
-
-### NethelpersNfTablesVerdict
-NethelpersNfTablesVerdict wraps nftables.Verdict for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| VERDICT_DROP | 0 |  |
-| VERDICT_ACCEPT | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersOperationalState"></a>
-
-### NethelpersOperationalState
-NethelpersOperationalState wraps rtnetlink.OperationalState for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| OPER_STATE_UNKNOWN | 0 |  |
-| OPER_STATE_NOT_PRESENT | 1 |  |
-| OPER_STATE_DOWN | 2 |  |
-| OPER_STATE_LOWER_LAYER_DOWN | 3 |  |
-| OPER_STATE_TESTING | 4 |  |
-| OPER_STATE_DORMANT | 5 |  |
-| OPER_STATE_UP | 6 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersPort"></a>
-
-### NethelpersPort
-NethelpersPort wraps ethtool.Port for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| TWISTED_PAIR | 0 |  |
-| AUI | 1 |  |
-| MII | 2 |  |
-| FIBRE | 3 |  |
-| BNC | 4 |  |
-| DIRECT_ATTACH | 5 |  |
-| NONE | 239 |  |
-| OTHER | 255 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersPrimaryReselect"></a>
-
-### NethelpersPrimaryReselect
-NethelpersPrimaryReselect is an ARP targets mode.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| PRIMARY_RESELECT_ALWAYS | 0 |  |
-| PRIMARY_RESELECT_BETTER | 1 |  |
-| PRIMARY_RESELECT_FAILURE | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersProtocol"></a>
-
-### NethelpersProtocol
-NethelpersProtocol is a inet protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_PROTOCOL_UNSPECIFIED | 0 |  |
-| PROTOCOL_ICMP | 1 |  |
-| PROTOCOL_TCP | 6 |  |
-| PROTOCOL_UDP | 17 |  |
-| PROTOCOL_ICM_PV6 | 58 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersRouteFlag"></a>
-
-### NethelpersRouteFlag
-NethelpersRouteFlag wraps RTM_F_* constants.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_ROUTEFLAG_UNSPECIFIED | 0 |  |
-| ROUTE_NOTIFY | 256 |  |
-| ROUTE_CLONED | 512 |  |
-| ROUTE_EQUALIZE | 1024 |  |
-| ROUTE_PREFIX | 2048 |  |
-| ROUTE_LOOKUP_TABLE | 4096 |  |
-| ROUTE_FIB_MATCH | 8192 |  |
-| ROUTE_OFFLOAD | 16384 |  |
-| ROUTE_TRAP | 32768 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersRouteProtocol"></a>
-
-### NethelpersRouteProtocol
-NethelpersRouteProtocol is a routing protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| PROTOCOL_UNSPEC | 0 |  |
-| PROTOCOL_REDIRECT | 1 |  |
-| PROTOCOL_KERNEL | 2 |  |
-| PROTOCOL_BOOT | 3 |  |
-| PROTOCOL_STATIC | 4 |  |
-| PROTOCOL_RA | 9 |  |
-| PROTOCOL_MRT | 10 |  |
-| PROTOCOL_ZEBRA | 11 |  |
-| PROTOCOL_BIRD | 12 |  |
-| PROTOCOL_DNROUTED | 13 |  |
-| PROTOCOL_XORP | 14 |  |
-| PROTOCOL_NTK | 15 |  |
-| PROTOCOL_DHCP | 16 |  |
-| PROTOCOL_MRTD | 17 |  |
-| PROTOCOL_KEEPALIVED | 18 |  |
-| PROTOCOL_BABEL | 42 |  |
-| PROTOCOL_OPENR | 99 |  |
-| PROTOCOL_BGP | 186 |  |
-| PROTOCOL_ISIS | 187 |  |
-| PROTOCOL_OSPF | 188 |  |
-| PROTOCOL_RIP | 189 |  |
-| PROTOCOL_EIGRP | 192 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersRouteType"></a>
-
-### NethelpersRouteType
-NethelpersRouteType is a route type.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| TYPE_UNSPEC | 0 |  |
-| TYPE_UNICAST | 1 |  |
-| TYPE_LOCAL | 2 |  |
-| TYPE_BROADCAST | 3 |  |
-| TYPE_ANYCAST | 4 |  |
-| TYPE_MULTICAST | 5 |  |
-| TYPE_BLACKHOLE | 6 |  |
-| TYPE_UNREACHABLE | 7 |  |
-| TYPE_PROHIBIT | 8 |  |
-| TYPE_THROW | 9 |  |
-| TYPE_NAT | 10 |  |
-| TYPE_X_RESOLVE | 11 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersRoutingRuleAction"></a>
-
-### NethelpersRoutingRuleAction
-NethelpersRoutingRuleAction is a routing rule action.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| ROUTING_RULE_ACTION_UNSPEC | 0 |  |
-| ROUTING_RULE_ACTION_UNICAST | 1 |  |
-| ROUTING_RULE_ACTION_BLACKHOLE | 6 |  |
-| ROUTING_RULE_ACTION_UNREACHABLE | 7 |  |
-| ROUTING_RULE_ACTION_PROHIBIT | 8 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersRoutingTable"></a>
-
-### NethelpersRoutingTable
-NethelpersRoutingTable is a routing table ID.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| TABLE_UNSPEC | 0 |  |
-| TABLE1 | 1 |  |
-| TABLE2 | 2 |  |
-| TABLE3 | 3 |  |
-| TABLE4 | 4 |  |
-| TABLE5 | 5 |  |
-| TABLE6 | 6 |  |
-| TABLE7 | 7 |  |
-| TABLE8 | 8 |  |
-| TABLE9 | 9 |  |
-| TABLE10 | 10 |  |
-| TABLE11 | 11 |  |
-| TABLE12 | 12 |  |
-| TABLE13 | 13 |  |
-| TABLE14 | 14 |  |
-| TABLE15 | 15 |  |
-| TABLE16 | 16 |  |
-| TABLE17 | 17 |  |
-| TABLE18 | 18 |  |
-| TABLE19 | 19 |  |
-| TABLE20 | 20 |  |
-| TABLE21 | 21 |  |
-| TABLE22 | 22 |  |
-| TABLE23 | 23 |  |
-| TABLE24 | 24 |  |
-| TABLE25 | 25 |  |
-| TABLE26 | 26 |  |
-| TABLE27 | 27 |  |
-| TABLE28 | 28 |  |
-| TABLE29 | 29 |  |
-| TABLE30 | 30 |  |
-| TABLE31 | 31 |  |
-| TABLE32 | 32 |  |
-| TABLE33 | 33 |  |
-| TABLE34 | 34 |  |
-| TABLE35 | 35 |  |
-| TABLE36 | 36 |  |
-| TABLE37 | 37 |  |
-| TABLE38 | 38 |  |
-| TABLE39 | 39 |  |
-| TABLE40 | 40 |  |
-| TABLE41 | 41 |  |
-| TABLE42 | 42 |  |
-| TABLE43 | 43 |  |
-| TABLE44 | 44 |  |
-| TABLE45 | 45 |  |
-| TABLE46 | 46 |  |
-| TABLE47 | 47 |  |
-| TABLE48 | 48 |  |
-| TABLE49 | 49 |  |
-| TABLE50 | 50 |  |
-| TABLE51 | 51 |  |
-| TABLE52 | 52 |  |
-| TABLE53 | 53 |  |
-| TABLE54 | 54 |  |
-| TABLE55 | 55 |  |
-| TABLE56 | 56 |  |
-| TABLE57 | 57 |  |
-| TABLE58 | 58 |  |
-| TABLE59 | 59 |  |
-| TABLE60 | 60 |  |
-| TABLE61 | 61 |  |
-| TABLE62 | 62 |  |
-| TABLE63 | 63 |  |
-| TABLE64 | 64 |  |
-| TABLE65 | 65 |  |
-| TABLE66 | 66 |  |
-| TABLE67 | 67 |  |
-| TABLE68 | 68 |  |
-| TABLE69 | 69 |  |
-| TABLE70 | 70 |  |
-| TABLE71 | 71 |  |
-| TABLE72 | 72 |  |
-| TABLE73 | 73 |  |
-| TABLE74 | 74 |  |
-| TABLE75 | 75 |  |
-| TABLE76 | 76 |  |
-| TABLE77 | 77 |  |
-| TABLE78 | 78 |  |
-| TABLE79 | 79 |  |
-| TABLE80 | 80 |  |
-| TABLE81 | 81 |  |
-| TABLE82 | 82 |  |
-| TABLE83 | 83 |  |
-| TABLE84 | 84 |  |
-| TABLE85 | 85 |  |
-| TABLE86 | 86 |  |
-| TABLE87 | 87 |  |
-| TABLE88 | 88 |  |
-| TABLE89 | 89 |  |
-| TABLE90 | 90 |  |
-| TABLE91 | 91 |  |
-| TABLE92 | 92 |  |
-| TABLE93 | 93 |  |
-| TABLE94 | 94 |  |
-| TABLE95 | 95 |  |
-| TABLE96 | 96 |  |
-| TABLE97 | 97 |  |
-| TABLE98 | 98 |  |
-| TABLE99 | 99 |  |
-| TABLE100 | 100 |  |
-| TABLE101 | 101 |  |
-| TABLE102 | 102 |  |
-| TABLE103 | 103 |  |
-| TABLE104 | 104 |  |
-| TABLE105 | 105 |  |
-| TABLE106 | 106 |  |
-| TABLE107 | 107 |  |
-| TABLE108 | 108 |  |
-| TABLE109 | 109 |  |
-| TABLE110 | 110 |  |
-| TABLE111 | 111 |  |
-| TABLE112 | 112 |  |
-| TABLE113 | 113 |  |
-| TABLE114 | 114 |  |
-| TABLE115 | 115 |  |
-| TABLE116 | 116 |  |
-| TABLE117 | 117 |  |
-| TABLE118 | 118 |  |
-| TABLE119 | 119 |  |
-| TABLE120 | 120 |  |
-| TABLE121 | 121 |  |
-| TABLE122 | 122 |  |
-| TABLE123 | 123 |  |
-| TABLE124 | 124 |  |
-| TABLE125 | 125 |  |
-| TABLE126 | 126 |  |
-| TABLE127 | 127 |  |
-| TABLE128 | 128 |  |
-| TABLE129 | 129 |  |
-| TABLE130 | 130 |  |
-| TABLE131 | 131 |  |
-| TABLE132 | 132 |  |
-| TABLE133 | 133 |  |
-| TABLE134 | 134 |  |
-| TABLE135 | 135 |  |
-| TABLE136 | 136 |  |
-| TABLE137 | 137 |  |
-| TABLE138 | 138 |  |
-| TABLE139 | 139 |  |
-| TABLE140 | 140 |  |
-| TABLE141 | 141 |  |
-| TABLE142 | 142 |  |
-| TABLE143 | 143 |  |
-| TABLE144 | 144 |  |
-| TABLE145 | 145 |  |
-| TABLE146 | 146 |  |
-| TABLE147 | 147 |  |
-| TABLE148 | 148 |  |
-| TABLE149 | 149 |  |
-| TABLE150 | 150 |  |
-| TABLE151 | 151 |  |
-| TABLE152 | 152 |  |
-| TABLE153 | 153 |  |
-| TABLE154 | 154 |  |
-| TABLE155 | 155 |  |
-| TABLE156 | 156 |  |
-| TABLE157 | 157 |  |
-| TABLE158 | 158 |  |
-| TABLE159 | 159 |  |
-| TABLE160 | 160 |  |
-| TABLE161 | 161 |  |
-| TABLE162 | 162 |  |
-| TABLE163 | 163 |  |
-| TABLE164 | 164 |  |
-| TABLE165 | 165 |  |
-| TABLE166 | 166 |  |
-| TABLE167 | 167 |  |
-| TABLE168 | 168 |  |
-| TABLE169 | 169 |  |
-| TABLE170 | 170 |  |
-| TABLE171 | 171 |  |
-| TABLE172 | 172 |  |
-| TABLE173 | 173 |  |
-| TABLE174 | 174 |  |
-| TABLE175 | 175 |  |
-| TABLE176 | 176 |  |
-| TABLE177 | 177 |  |
-| TABLE178 | 178 |  |
-| TABLE179 | 179 |  |
-| TABLE180 | 180 |  |
-| TABLE181 | 181 |  |
-| TABLE182 | 182 |  |
-| TABLE183 | 183 |  |
-| TABLE184 | 184 |  |
-| TABLE185 | 185 |  |
-| TABLE186 | 186 |  |
-| TABLE187 | 187 |  |
-| TABLE188 | 188 |  |
-| TABLE189 | 189 |  |
-| TABLE190 | 190 |  |
-| TABLE191 | 191 |  |
-| TABLE192 | 192 |  |
-| TABLE193 | 193 |  |
-| TABLE194 | 194 |  |
-| TABLE195 | 195 |  |
-| TABLE196 | 196 |  |
-| TABLE197 | 197 |  |
-| TABLE198 | 198 |  |
-| TABLE199 | 199 |  |
-| TABLE200 | 200 |  |
-| TABLE201 | 201 |  |
-| TABLE202 | 202 |  |
-| TABLE203 | 203 |  |
-| TABLE204 | 204 |  |
-| TABLE205 | 205 |  |
-| TABLE206 | 206 |  |
-| TABLE207 | 207 |  |
-| TABLE208 | 208 |  |
-| TABLE209 | 209 |  |
-| TABLE210 | 210 |  |
-| TABLE211 | 211 |  |
-| TABLE212 | 212 |  |
-| TABLE213 | 213 |  |
-| TABLE214 | 214 |  |
-| TABLE215 | 215 |  |
-| TABLE216 | 216 |  |
-| TABLE217 | 217 |  |
-| TABLE218 | 218 |  |
-| TABLE219 | 219 |  |
-| TABLE220 | 220 |  |
-| TABLE221 | 221 |  |
-| TABLE222 | 222 |  |
-| TABLE223 | 223 |  |
-| TABLE224 | 224 |  |
-| TABLE225 | 225 |  |
-| TABLE226 | 226 |  |
-| TABLE227 | 227 |  |
-| TABLE228 | 228 |  |
-| TABLE229 | 229 |  |
-| TABLE230 | 230 |  |
-| TABLE231 | 231 |  |
-| TABLE232 | 232 |  |
-| TABLE233 | 233 |  |
-| TABLE234 | 234 |  |
-| TABLE235 | 235 |  |
-| TABLE236 | 236 |  |
-| TABLE237 | 237 |  |
-| TABLE238 | 238 |  |
-| TABLE239 | 239 |  |
-| TABLE240 | 240 |  |
-| TABLE241 | 241 |  |
-| TABLE242 | 242 |  |
-| TABLE243 | 243 |  |
-| TABLE244 | 244 |  |
-| TABLE245 | 245 |  |
-| TABLE246 | 246 |  |
-| TABLE247 | 247 |  |
-| TABLE248 | 248 |  |
-| TABLE249 | 249 |  |
-| TABLE250 | 250 |  |
-| TABLE251 | 251 |  |
-| TABLE252 | 252 |  |
-| TABLE_DEFAULT | 253 |  |
-| TABLE_MAIN | 254 |  |
-| TABLE_LOCAL | 255 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersScope"></a>
-
-### NethelpersScope
-NethelpersScope is an address scope.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| SCOPE_GLOBAL | 0 |  |
-| SCOPE_SITE | 200 |  |
-| SCOPE_LINK | 253 |  |
-| SCOPE_HOST | 254 |  |
-| SCOPE_NOWHERE | 255 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersVLANProtocol"></a>
-
-### NethelpersVLANProtocol
-NethelpersVLANProtocol is a VLAN protocol.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_VLANPROTOCOL_UNSPECIFIED | 0 |  |
-| VLAN_PROTOCOL8021_Q | 33024 |  |
-| VLAN_PROTOCOL8021_AD | 34984 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NethelpersWOLMode"></a>
-
-### NethelpersWOLMode
-NethelpersWOLMode wraps ethtool.WOLMode for YAML marshaling.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| NETHELPERS_WOLMODE_UNSPECIFIED | 0 |  |
-| WOL_MODE_PHY | 1 |  |
-| WOL_MODE_UNICAST | 2 |  |
-| WOL_MODE_MULTICAST | 4 |  |
-| WOL_MODE_BROADCAST | 8 |  |
-| WOL_MODE_MAGIC | 32 |  |
-| WOL_MODE_MAGIC_SECURE | 64 |  |
-| WOL_MODE_FILTER | 128 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NetworkConfigLayer"></a>
-
-### NetworkConfigLayer
-NetworkConfigLayer describes network configuration layers, with lowest priority first.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| CONFIG_DEFAULT | 0 |  |
-| CONFIG_CMDLINE | 1 |  |
-| CONFIG_PLATFORM | 2 |  |
-| CONFIG_OPERATOR | 3 |  |
-| CONFIG_MACHINE_CONFIGURATION | 4 |  |
-
-
-
-<a name="talos.resource.definitions.enums.NetworkOperator"></a>
-
-### NetworkOperator
-NetworkOperator enumerates Talos network operators.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| OPERATOR_DHCP4 | 0 |  |
-| OPERATOR_DHCP6 | 1 |  |
-| OPERATOR_VIP | 2 |  |
-| OPERATOR_LLDP | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeFIPSState"></a>
-
-### RuntimeFIPSState
-RuntimeFIPSState describes the current FIPS status.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| FIPS_STATE_DISABLED | 0 |  |
-| FIPS_STATE_ENABLED | 1 |  |
-| FIPS_STATE_STRICT | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeKernelModuleState"></a>
-
-### RuntimeKernelModuleState
-RuntimeKernelModuleState represents the operational state of a kernel module.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| KERNEL_MODULE_STATE_LIVE | 0 |  |
-| KERNEL_MODULE_STATE_LOADING | 1 |  |
-| KERNEL_MODULE_STATE_UNLOADING | 2 |  |
-| KERNEL_MODULE_STATE_BUILTIN | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeKernelModuleType"></a>
-
-### RuntimeKernelModuleType
-RuntimeKernelModuleType represents whether a kernel module is built into the kernel or dynamically loaded.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| KERNEL_MODULE_TYPE_UNKNOWN | 0 |  |
-| KERNEL_MODULE_TYPE_BUILTIN | 1 |  |
-| KERNEL_MODULE_TYPE_DYNAMIC | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeLockdownState"></a>
-
-### RuntimeLockdownState
-RuntimeLockdownState describes the current kernel lockdown level.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| LOCKDOWN_STATE_NONE | 0 |  |
-| LOCKDOWN_STATE_INTEGRITY | 1 |  |
-| LOCKDOWN_STATE_CONFIDENTIALITY | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeMachineStage"></a>
-
-### RuntimeMachineStage
-RuntimeMachineStage describes the stage of the machine boot/run process.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| MACHINE_STAGE_UNKNOWN | 0 |  |
-| MACHINE_STAGE_BOOTING | 1 |  |
-| MACHINE_STAGE_INSTALLING | 2 |  |
-| MACHINE_STAGE_MAINTENANCE | 3 |  |
-| MACHINE_STAGE_RUNNING | 4 |  |
-| MACHINE_STAGE_REBOOTING | 5 |  |
-| MACHINE_STAGE_SHUTTING_DOWN | 6 |  |
-| MACHINE_STAGE_RESETTING | 7 |  |
-| MACHINE_STAGE_UPGRADING | 8 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeSELinuxState"></a>
-
-### RuntimeSELinuxState
-RuntimeSELinuxState describes the current SELinux status.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| SE_LINUX_STATE_DISABLED | 0 |  |
-| SE_LINUX_STATE_PERMISSIVE | 1 |  |
-| SE_LINUX_STATE_ENFORCING | 2 |  |
-
-
-
-<a name="talos.resource.definitions.enums.RuntimeUnattendedInstallPhase"></a>
-
-### RuntimeUnattendedInstallPhase
-RuntimeUnattendedInstallPhase describes the phase of the unattended install.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| UNATTENDED_INSTALL_PHASE_PENDING | 0 |  |
-| UNATTENDED_INSTALL_PHASE_INSTALLING | 1 |  |
-| UNATTENDED_INSTALL_PHASE_INSTALLED | 2 |  |
-| UNATTENDED_INSTALL_PHASE_WAITING_FOR_REBOOT | 3 |  |
-| UNATTENDED_INSTALL_PHASE_FAILED | 4 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageLVMLogicalVolumeType"></a>
-
-### StorageLVMLogicalVolumeType
-StorageLVMLogicalVolumeType describes the layout of an LVM logical volume.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| LVM_LOGICAL_VOLUME_TYPE_LINEAR | 0 |  |
-| LVM_LOGICAL_VOLUME_TYPE_RAID1 | 1 |  |
-| LVM_LOGICAL_VOLUME_TYPE_RAID0 | 2 |  |
-| LVM_LOGICAL_VOLUME_TYPE_RAID10 | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageMDArrayPhase"></a>
-
-### StorageMDArrayPhase
-StorageMDArrayPhase describes the provisioning/sync state of an MD array.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| MD_ARRAY_PHASE_UNKNOWN | 0 |  |
-| MD_ARRAY_PHASE_WAITING | 1 |  |
-| MD_ARRAY_PHASE_REBUILDING | 2 |  |
-| MD_ARRAY_PHASE_READY | 3 |  |
-| MD_ARRAY_PHASE_ERROR | 4 |  |
-| MD_ARRAY_PHASE_DEGRADED | 5 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageMDLevel"></a>
-
-### StorageMDLevel
-StorageMDLevel describes the RAID level of an MD (software RAID) array.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| MD_LEVEL_RAID1 | 0 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageMDMetadata"></a>
-
-### StorageMDMetadata
-StorageMDMetadata describes the on-disk metadata format of an MD (software RAID) array.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| MD_METADATA10 | 0 |  |
-| MD_METADATA12 | 1 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageStoragePoolPhase"></a>
-
-### StorageStoragePoolPhase
-StorageStoragePoolPhase describes observed pool attachability, not COSI metadata lifecycle.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| STORAGE_POOL_PHASE_UNKNOWN | 0 |  |
-| STORAGE_POOL_PHASE_NOT_READY | 1 |  |
-| STORAGE_POOL_PHASE_READY | 2 |  |
-| STORAGE_POOL_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageStoragePoolVolumeCopyPhase"></a>
-
-### StorageStoragePoolVolumeCopyPhase
-StorageStoragePoolVolumeCopyPhase describes a copy attempt independently of attachability.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| STORAGE_POOL_VOLUME_COPY_PHASE_UNKNOWN | 0 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_WAITING | 1 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_QUEUED | 2 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_RUNNING | 3 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_CANCELLING | 4 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_SUCCEEDED | 5 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_FAILED | 6 |  |
-| STORAGE_POOL_VOLUME_COPY_PHASE_SOURCE_REQUIRED | 7 |  |
-
-
-
-<a name="talos.resource.definitions.enums.StorageStoragePoolVolumePhase"></a>
-
-### StorageStoragePoolVolumePhase
-StorageStoragePoolVolumePhase describes observed volume attachability, not COSI metadata lifecycle.
-
-| Name | Number | Description |
-| ---- | ------ | ----------- |
-| STORAGE_POOL_VOLUME_PHASE_UNKNOWN | 0 |  |
-| STORAGE_POOL_VOLUME_PHASE_NOT_READY | 1 |  |
-| STORAGE_POOL_VOLUME_PHASE_READY | 2 |  |
-| STORAGE_POOL_VOLUME_PHASE_OBSERVATION_UNAVAILABLE | 3 |  |
-
-
- <!-- end enums -->
-
- <!-- end HasExtensions -->
-
- <!-- end services -->
-
-
-
 <a name="resource/definitions/block/block.proto"></a>
 <p align="right"><a href="#top">Top</a></p>
 
@@ -10031,6 +10227,7 @@ VirtualMachineDomainSpecSpec is the spec for VirtualMachineDomainSpec.
 | observed_generation | [string](#string) |  | ObservedGeneration identifies the producer spec and power override used to render this definition. |
 | stop_mode | [string](#string) |  | StopMode selects whether a stop asks the guest to power off or destroys the domain.<br><br>Carried alongside PowerState rather than read off the virtual machine's configuration, so that the way a domain is taken down is the one which was declared for the definition that is running, and so that the controller which withdraws an unrenderable definition can demand a stop the guest cannot refuse. |
 | stop_request | [string](#string) |  | StopRequest identifies the immutable stop whose shutdown delivery is being tracked. |
+| uuid | [string](#string) |  | UUID is the identity of the domain: the declared one, or else derived from the host and the name. |
 
 
 
@@ -10189,6 +10386,67 @@ VirtualMachineMemorySpec describes the desired guest memory.
 
 
 
+<a name="talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec"></a>
+
+### VirtualMachineMigrationDataSpec
+VirtualMachineMigrationDataSpec counts the bytes of one kind of data a migration transfers.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| total | [uint64](#uint64) |  |  |
+| processed | [uint64](#uint64) |  |  |
+| remaining | [uint64](#uint64) |  |  |
+| bytes_per_second | [uint64](#uint64) |  |  |
+
+
+
+
+
+
+<a name="talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec"></a>
+
+### VirtualMachineMigrationMemorySpec
+VirtualMachineMigrationMemorySpec counts the guest memory a migration transfers.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| data | [VirtualMachineMigrationDataSpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec) |  |  |
+| pass | [uint64](#uint64) |  | Pass is the pass over the memory, which starts again for the pages the guest dirtied. |
+| dirty_bytes_per_second | [uint64](#uint64) |  | DirtyBytesPerSecond is the memory the guest dirties. |
+
+
+
+
+
+
+<a name="talos.resource.definitions.hypervisor.VirtualMachineMigrationStatusSpec"></a>
+
+### VirtualMachineMigrationStatusSpec
+VirtualMachineMigrationStatusSpec describes a migration on the source or the destination host.
+
+
+| Field | Type | Label | Description |
+| ----- | ---- | ----- | ----------- |
+| role | [talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationRole) |  | Role is the side of the migration this host is on. |
+| phase | [talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase](#talos.resource.definitions.enums.HypervisorhelpersVirtualMachineMigrationPhase) |  | Phase is how far the migration has gone on this host. |
+| peer | [common.NetIP](#common.NetIP) |  | Peer is the address of the other host. |
+| started | [google.protobuf.Timestamp](#google.protobuf.Timestamp) |  | Started is when the migration began on this host. |
+| finished | [google.protobuf.Timestamp](#google.protobuf.Timestamp) |  | Finished is when the migration ended on this host. |
+| max_downtime | [google.protobuf.Duration](#google.protobuf.Duration) |  | MaxDowntime is the longest pause of the guest the migration was asked for, zero for libvirt's default. |
+| bandwidth_mi_b_per_second | [uint64](#uint64) |  | BandwidthMiBPerSecond is the bandwidth limit of the migration, zero for none. |
+| memory | [VirtualMachineMigrationMemorySpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationMemorySpec) |  | Memory is the progress of the guest memory. |
+| disks | [VirtualMachineMigrationDataSpec](#talos.resource.definitions.hypervisor.VirtualMachineMigrationDataSpec) |  | Disks is the progress of the disks, which no migration copies yet. |
+| downtime | [google.protobuf.Duration](#google.protobuf.Duration) |  | Downtime is the pause of the guest: the expected one while the migration runs on the source, the measured one on the destination once it completed. |
+| elapsed | [google.protobuf.Duration](#google.protobuf.Duration) |  | Elapsed is how long the migration lasted, or has lasted so far. |
+| error | [string](#string) |  | Error is why the migration failed or was aborted. |
+
+
+
+
+
+
 <a name="talos.resource.definitions.hypervisor.VirtualMachinePowerOverrideSpec"></a>
 
 ### VirtualMachinePowerOverrideSpec
@@ -10293,6 +10551,7 @@ VirtualMachineSpecSpec is the spec for VirtualMachineSpec.
 | guest | [VirtualMachineGuestSpec](#talos.resource.definitions.hypervisor.VirtualMachineGuestSpec) |  |  |
 | video | [VirtualMachineVideoSpec](#talos.resource.definitions.hypervisor.VirtualMachineVideoSpec) |  | Video is the graphics device presented to the guest. |
 | profile | [string](#string) |  | Profile names the guest hardware profile; empty selects the builtin host profile. |
+| uuid | [string](#string) |  | UUID is the UUID the configuration declares for the domain; empty when it declares none. |
 
 
 

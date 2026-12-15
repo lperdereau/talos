@@ -19,18 +19,19 @@ import (
 	"github.com/siderolabs/talos/internal/pkg/libvirt/domain"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/hypervisorhelpers"
-	"github.com/siderolabs/talos/pkg/machinery/resources/hardware"
 	"github.com/siderolabs/talos/pkg/machinery/resources/hypervisor"
 )
 
 // Start implements machine.HypervisorServiceServer.
 func (s *Service) Start(ctx context.Context, in *machine.VirtualMachineStartRequest) (*machine.VirtualMachineStartResponse, error) {
-	name := in.GetName()
+	unlock, err := s.lockVirtualMachine(ctx, in.GetName())
+	if err != nil {
+		return nil, err
+	}
 
-	s.powerMu.Lock()
-	defer s.powerMu.Unlock()
+	defer unlock()
 
-	if err := s.drive(ctx, name, hypervisorhelpers.PowerStateRunning, hypervisorhelpers.StopModeUnknown); err != nil {
+	if err = s.drive(ctx, in.GetName(), hypervisorhelpers.PowerStateRunning, hypervisorhelpers.StopModeUnknown); err != nil {
 		return nil, err
 	}
 
@@ -39,15 +40,19 @@ func (s *Service) Start(ctx context.Context, in *machine.VirtualMachineStartRequ
 
 // Stop implements machine.HypervisorServiceServer.
 func (s *Service) Stop(ctx context.Context, in *machine.VirtualMachineStopRequest) (*machine.VirtualMachineStopResponse, error) {
-	s.powerMu.Lock()
-	defer s.powerMu.Unlock()
+	unlock, err := s.lockVirtualMachine(ctx, in.GetName())
+	if err != nil {
+		return nil, err
+	}
+
+	defer unlock()
 
 	mode := hypervisorhelpers.StopModeGraceful
 	if in.GetForce() {
 		mode = hypervisorhelpers.StopModeForced
 	}
 
-	if err := s.drive(ctx, in.GetName(), hypervisorhelpers.PowerStateStopped, mode); err != nil {
+	if err = s.drive(ctx, in.GetName(), hypervisorhelpers.PowerStateStopped, mode); err != nil {
 		return nil, err
 	}
 
@@ -71,8 +76,12 @@ func (s *Service) Reboot(ctx context.Context, in *machine.VirtualMachineRebootRe
 
 	defer client.Close()
 
-	s.powerMu.Lock()
-	defer s.powerMu.Unlock()
+	unlock, err := s.lockVirtualMachine(ctx, in.GetName())
+	if err != nil {
+		return nil, err
+	}
+
+	defer unlock()
 
 	// Connecting can block while configuration and controller projections change.
 	if err = s.assertRunningAndReady(ctx, in.GetName()); err != nil {
@@ -124,6 +133,9 @@ func (s *Service) drive(ctx context.Context, name string, powerState hypervisorh
 	if err != nil {
 		return err
 	}
+
+	s.powerMu.Lock()
+	defer s.powerMu.Unlock()
 
 	override := hypervisor.NewVirtualMachinePowerOverride(hypervisor.NamespaceName, name)
 
@@ -214,12 +226,7 @@ func (s *Service) rebootable(ctx context.Context, name string) (domain.Domain, e
 		return domain.Domain{}, err
 	}
 
-	machineUUID, err := readMachineUUID(ctx, s.power)
-	if err != nil {
-		return domain.Domain{}, err
-	}
-
-	return domain.Domain{Name: name, UUID: domain.UUID(machineUUID, name)}, nil
+	return domainIdentity(ctx, s.power, name)
 }
 
 // assertNoPendingStop fences reboot while a stop is not projected yet.
@@ -340,19 +347,4 @@ func (s *Service) readyDomain(ctx context.Context, name, generation string) (*hy
 	}
 
 	return domainSpec, nil
-}
-
-// readMachineUUID reads the identity every domain of this host is named under.
-func readMachineUUID(ctx context.Context, resources state.State) (uuid.UUID, error) {
-	system, err := safe.StateGetByID[*hardware.SystemInformation](ctx, resources, hardware.SystemInformationID)
-	if err != nil {
-		return uuid.Nil, fmt.Errorf("read system information: %w", err)
-	}
-
-	machineUUID, err := domain.ParseMachineUUID(system.TypedSpec().UUID)
-	if err != nil {
-		return uuid.Nil, status.Error(codes.FailedPrecondition, err.Error())
-	}
-
-	return machineUUID, nil
 }

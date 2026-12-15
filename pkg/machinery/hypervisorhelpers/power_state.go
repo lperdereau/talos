@@ -9,10 +9,14 @@ type PowerState int
 
 // PowerState constants.
 //
+// Incoming and migrated are power overrides set by a migration, not accepted in a document.
+//
 //structprotogen:gen_enum
 const (
 	PowerStateUnknown   PowerState = iota // unknown
 	PowerStateRunning                     // running
 	PowerStateStopped                     // stopped
 	PowerStateSuspended                   // suspended
+	PowerStateIncoming                    // incoming
+	PowerStateMigrated                    // migrated
 )

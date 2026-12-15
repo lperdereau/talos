@@ -75,8 +75,9 @@ type VirtualMachineStage int
 //
 //structprotogen:gen_enum
 const (
-	VirtualMachineStageUnknown VirtualMachineStage = iota // unknown
-	VirtualMachineStagePending                            // pending
-	VirtualMachineStageReady                              // ready
-	VirtualMachineStageError                              // error
+	VirtualMachineStageUnknown   VirtualMachineStage = iota // unknown
+	VirtualMachineStagePending                              // pending
+	VirtualMachineStageReady                                // ready
+	VirtualMachineStageError                                // error
+	VirtualMachineStageMigrating                            // migrating
 )

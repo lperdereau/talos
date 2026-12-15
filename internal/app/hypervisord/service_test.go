@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/cosi-project/runtime/pkg/state/impl/inmem"
 	"github.com/digitalocean/go-libvirt"
@@ -53,7 +54,24 @@ func addVM(t *testing.T, st state.State, serial bool, power string) {
 	vm.TypedSpec().PowerState = power
 
 	vm.TypedSpec().Console.Serial = serial
+	createVM(t, st, vm)
+}
+
+// newDomainSpec returns the domain spec the controller publishes for a virtual machine which
+// declares no UUID.
+func newDomainSpec(name string) *hypervisor.VirtualMachineDomainSpec {
+	definition := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, name)
+	definition.TypedSpec().UUID = domain.UUID(uuid.MustParse(machineUUID), name).String()
+
+	return definition
+}
+
+// createVM creates a virtual machine spec, and the domain spec the controller renders for it.
+func createVM(t *testing.T, st state.State, vm *hypervisor.VirtualMachineSpec) {
+	t.Helper()
+
 	require.NoError(t, st.Create(t.Context(), vm))
+	require.NoError(t, st.Create(t.Context(), newDomainSpec(vm.Metadata().ID())))
 }
 
 func client(t *testing.T, st state.State, open func(context.Context, domain.Domain) (io.ReadWriteCloser, error), options ...hypervisord.ServiceOption) machine.HypervisorServiceClient {
@@ -202,6 +220,74 @@ func TestLiveValidationDoesNotTrustObservedStatus(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConsoleIdentityIsTheOneTheDomainSpecPublishes(t *testing.T) {
+	declared := uuid.MustParse("26796c2a-5a31-4ee7-8a59-84ad587d1993")
+
+	for name, test := range map[string]struct {
+		publish  string
+		expected uuid.UUID
+		code     codes.Code
+	}{
+		"derived from the host": {expected: domain.UUID(uuid.MustParse(machineUUID), "vm1")},
+		"declared":              {publish: declared.String(), expected: declared},
+		"invalid":               {publish: "vm1", code: codes.FailedPrecondition},
+		"nil":                   {publish: uuid.Nil.String(), code: codes.FailedPrecondition},
+	} {
+		t.Run(name, func(t *testing.T) {
+			st := setup(t)
+			addVM(t, st, true, "running")
+
+			if test.publish != "" {
+				_, err := safe.StateUpdateWithConflicts(t.Context(), st, newDomainSpec("vm1").Metadata(),
+					func(definition *hypervisor.VirtualMachineDomainSpec) error {
+						definition.TypedSpec().UUID = test.publish
+
+						return nil
+					})
+				require.NoError(t, err)
+			}
+
+			identities := make(chan domain.Domain, 1)
+			c := client(t, st, func(_ context.Context, identity domain.Domain) (io.ReadWriteCloser, error) {
+				identities <- identity
+
+				return nil, status.Error(codes.FailedPrecondition, "stop here")
+			})
+
+			stream, _ := openStream(t, c)
+			require.NoError(t, stream.Send(attach("vm1")))
+			_, err := stream.Recv()
+			require.Equal(t, codes.FailedPrecondition, status.Code(err))
+
+			if test.code != codes.OK {
+				require.Empty(t, identities, "no connector is asked for an identity which is not one")
+
+				return
+			}
+
+			require.Equal(t, domain.Domain{Name: "vm1", UUID: test.expected}, <-identities)
+		})
+	}
+}
+
+func TestConsoleRequiresARenderedDomain(t *testing.T) {
+	st := setup(t)
+
+	vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
+	vm.TypedSpec().PowerState = "running"
+	vm.TypedSpec().Console.Serial = true
+	require.NoError(t, st.Create(t.Context(), vm))
+
+	c := client(t, st, func(context.Context, domain.Domain) (io.ReadWriteCloser, error) {
+		return nil, status.Error(codes.Internal, "unexpected open")
+	})
+
+	stream, _ := openStream(t, c)
+	require.NoError(t, stream.Send(attach("vm1")))
+	_, err := stream.Recv()
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 }
 
 func TestOpenErrorStatus(t *testing.T) {

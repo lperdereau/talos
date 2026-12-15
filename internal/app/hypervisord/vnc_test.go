@@ -51,7 +51,7 @@ func TestVNCProtocol(t *testing.T) {
 			vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
 			vm.TypedSpec().PowerState = "running"
 			vm.TypedSpec().Console.VNC = true // Serial deliberately disabled.
-			require.NoError(t, st.Create(t.Context(), vm))
+			createVM(t, st, vm)
 			c := client(t, st, nil, hypervisord.WithVNCConnector(func(context.Context, domain.Domain) (io.ReadWriteCloser, error) {
 				a, b := net.Pipe()
 
@@ -94,7 +94,7 @@ func TestVNCPreconditions(t *testing.T) {
 				vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
 				vm.TypedSpec().PowerState = tt.power
 				vm.TypedSpec().Console.VNC = tt.enabled
-				require.NoError(t, st.Create(t.Context(), vm))
+				createVM(t, st, vm)
 			}
 
 			var options []hypervisord.ServiceOption
@@ -126,7 +126,7 @@ func TestVNCCancellationClosesBlockedIO(t *testing.T) {
 		vm := hypervisor.NewVirtualMachineSpec(hypervisor.NamespaceName, "vm1")
 		vm.TypedSpec().PowerState = "running"
 		vm.TypedSpec().Console.VNC = true
-		require.NoError(t, st.Create(t.Context(), vm))
+		createVM(t, st, vm)
 
 		server, peer := net.Pipe()
 		defer func() { require.NoError(t, server.Close()) }()
@@ -189,7 +189,7 @@ func TestVNCRelayAndReservations(t *testing.T) {
 	vm.TypedSpec().PowerState = "running"
 	vm.TypedSpec().Console.VNC = true
 	vm.TypedSpec().Console.Serial = true
-	require.NoError(t, st.Create(t.Context(), vm))
+	createVM(t, st, vm)
 
 	var attempts atomic.Int32
 

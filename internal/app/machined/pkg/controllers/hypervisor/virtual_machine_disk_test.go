@@ -2080,6 +2080,8 @@ func (suite *VirtualMachineDiskSuite) attachedWritableImage() (*imageDomainPubli
 
 	publications := &imageDomainPublications{}
 
+	createSystemInformation(&suite.DefaultSuite)
+
 	suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineProfileSpecController{}))
 	suite.Require().NoError(suite.Runtime().RegisterController(&observedImageDomainController{publications: publications}))
 	suite.library()

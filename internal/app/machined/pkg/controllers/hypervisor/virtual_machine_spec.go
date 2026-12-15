@@ -119,6 +119,7 @@ func projectVirtualMachineSpec(vm configcfg.VirtualMachineConfig) hypervisor.Vir
 			},
 		},
 		PowerState: vm.PowerState().String(),
+		UUID:       vm.UUID().ValueOrZero(),
 		Firmware: hypervisor.VirtualMachineFirmwareSpec{
 			Type:       vm.Firmware().Type().String(),
 			SecureBoot: vm.Firmware().SecureBoot().Enabled(),

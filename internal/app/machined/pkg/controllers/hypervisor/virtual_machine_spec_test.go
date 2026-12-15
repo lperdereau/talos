@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/cosi-project/runtime/pkg/safe"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/zap"
@@ -23,6 +24,7 @@ import (
 
 	"github.com/siderolabs/talos/internal/app/machined/pkg/controllers/ctest"
 	hypervisorctrl "github.com/siderolabs/talos/internal/app/machined/pkg/controllers/hypervisor"
+	libvirtdomain "github.com/siderolabs/talos/internal/pkg/libvirt/domain"
 	configcfg "github.com/siderolabs/talos/pkg/machinery/config/config"
 	"github.com/siderolabs/talos/pkg/machinery/config/configloader"
 	"github.com/siderolabs/talos/pkg/machinery/config/container"
@@ -161,6 +163,24 @@ func (suite *VirtualMachineProjectionSuite) TestProfileCatalogueAndCleanup() {
 	})
 }
 
+func (suite *VirtualMachineProjectionSuite) TestProjectsTheDeclaredUUID() {
+	const declaredUUID = "26796c2a-5a31-4ee7-8a59-84ad587d1993"
+
+	declared := newVirtualMachine("declared")
+	declared.UUIDConfig = declaredUUID
+
+	cfg, err := container.New(declared, newVirtualMachine("derived"))
+	suite.Require().NoError(err)
+	suite.Create(config.NewMachineConfig(cfg))
+
+	ctest.AssertResource(suite, "declared", func(res *hypervisor.VirtualMachineSpec, asrt *assert.Assertions) {
+		asrt.Equal(declaredUUID, res.TypedSpec().UUID)
+	})
+	ctest.AssertResource(suite, "derived", func(res *hypervisor.VirtualMachineSpec, asrt *assert.Assertions) {
+		asrt.Empty(res.TypedSpec().UUID)
+	})
+}
+
 func (suite *VirtualMachineProjectionSuite) TestProjectsUpdatesAndRemovesTypedSpecs() {
 	doc := newVirtualMachine("guest-one")
 	cfg, err := container.New(doc)
@@ -248,6 +268,7 @@ func TestVirtualMachineSpecSuite(t *testing.T) {
 		Logger:  zap.New(core),
 		AfterSetup: func(suite *ctest.DefaultSuite) {
 			ctest.CPUPartitionReady(suite)
+			createSystemInformation(suite)
 			suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineSpecController{}))
 			suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineDiskController{}))
 			suite.Require().NoError(suite.Runtime().RegisterController(&hypervisorctrl.VirtualMachineProfileSpecController{}))
@@ -474,6 +495,24 @@ func (suite *VirtualMachineSpecSuite) TestRejectsUnsupportedDisks() {
 	})
 	suite.assertConversionError(doc.Name(), `disk "system": unsupported disk: a writable image disk requires a size`)
 	ctest.AssertNoResource[*hypervisor.VirtualMachineDomainSpec](suite, doc.Name())
+}
+
+func (suite *VirtualMachineSpecSuite) TestPublishesTheIdentityOfTheDomain() {
+	const declaredUUID = "26796c2a-5a31-4ee7-8a59-84ad587d1993"
+
+	declared := newVirtualMachine("declared")
+	declared.UUIDConfig = declaredUUID
+
+	cfg, err := container.New(declared, newVirtualMachine("derived"))
+	suite.Require().NoError(err)
+	suite.Create(config.NewMachineConfig(cfg))
+
+	ctest.AssertResource(suite, "declared", func(res *hypervisor.VirtualMachineDomainSpec, asrt *assert.Assertions) {
+		asrt.Equal(declaredUUID, res.TypedSpec().UUID)
+	})
+	ctest.AssertResource(suite, "derived", func(res *hypervisor.VirtualMachineDomainSpec, asrt *assert.Assertions) {
+		asrt.Equal(libvirtdomain.UUID(uuid.MustParse(machineUUID), "derived").String(), res.TypedSpec().UUID)
+	})
 }
 
 func (suite *VirtualMachineSpecSuite) TestPublishesDomainXML() {

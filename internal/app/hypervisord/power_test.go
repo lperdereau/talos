@@ -103,18 +103,31 @@ func (s *hookedState) Modify(ctx context.Context, res resource.Resource, update 
 }
 
 // powerClient wires a service which can drive power as well as serve consoles.
-func powerClient(t *testing.T, st state.State, domains func(context.Context) (domain.Client, error)) machine.HypervisorServiceClient {
+func powerClient(t *testing.T, st state.State, domains func(context.Context) (domain.Client, error), extra ...hypervisord.ServiceOption) machine.HypervisorServiceClient {
+	t.Helper()
+
+	return powerClientWith(t, st, domains, nil, extra...)
+}
+
+// powerClientWith is powerClient with options for the server.
+func powerClientWith(
+	t *testing.T,
+	st state.State,
+	domains func(context.Context) (domain.Client, error),
+	serverOptions []grpc.ServerOption,
+	extra ...hypervisord.ServiceOption,
+) machine.HypervisorServiceClient {
 	t.Helper()
 
 	listener := bufconn.Listen(1024 * 1024)
-	server := grpc.NewServer()
+	server := grpc.NewServer(serverOptions...)
 
 	open := func(context.Context, domain.Domain) (io.ReadWriteCloser, error) {
 		return nil, errors.New("no console in this test")
 	}
 
 	machine.RegisterHypervisorServiceServer(server, hypervisord.NewService(st, zap.NewNop(), open,
-		hypervisord.WithDomainConnector(domains), hypervisord.WithPowerState(st)))
+		append([]hypervisord.ServiceOption{hypervisord.WithDomainConnector(domains), hypervisord.WithPowerState(st), hypervisord.WithMigrationDirectory(shortTempDir(t))}, extra...)...))
 
 	done := make(chan error, 1)
 
@@ -593,7 +606,11 @@ func createReadyRebootStatus(t *testing.T, st state.State) {
 
 	generation := hypervisor.VirtualMachineEffectiveGeneration(spec, override)
 
-	domainSpec := hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm1")
+	if err = st.Destroy(t.Context(), hypervisor.NewVirtualMachineDomainSpec(hypervisor.NamespaceName, "vm1").Metadata()); !state.IsNotFoundError(err) {
+		require.NoError(t, err)
+	}
+
+	domainSpec := newDomainSpec("vm1")
 	domainSpec.TypedSpec().PowerState = "running"
 	domainSpec.TypedSpec().DomainXML = "<domain/>"
 	domainSpec.TypedSpec().ObservedGeneration = generation

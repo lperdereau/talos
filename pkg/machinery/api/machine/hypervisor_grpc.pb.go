@@ -22,12 +22,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	HypervisorService_ConsoleStream_FullMethodName = "/machine.HypervisorService/ConsoleStream"
-	HypervisorService_VNCStream_FullMethodName     = "/machine.HypervisorService/VNCStream"
-	HypervisorService_Start_FullMethodName         = "/machine.HypervisorService/Start"
-	HypervisorService_Stop_FullMethodName          = "/machine.HypervisorService/Stop"
-	HypervisorService_Reboot_FullMethodName        = "/machine.HypervisorService/Reboot"
-	HypervisorService_Screenshot_FullMethodName    = "/machine.HypervisorService/Screenshot"
+	HypervisorService_ConsoleStream_FullMethodName   = "/machine.HypervisorService/ConsoleStream"
+	HypervisorService_VNCStream_FullMethodName       = "/machine.HypervisorService/VNCStream"
+	HypervisorService_Start_FullMethodName           = "/machine.HypervisorService/Start"
+	HypervisorService_Stop_FullMethodName            = "/machine.HypervisorService/Stop"
+	HypervisorService_Reboot_FullMethodName          = "/machine.HypervisorService/Reboot"
+	HypervisorService_Screenshot_FullMethodName      = "/machine.HypervisorService/Screenshot"
+	HypervisorService_MigrateIncoming_FullMethodName = "/machine.HypervisorService/MigrateIncoming"
+	HypervisorService_Migrate_FullMethodName         = "/machine.HypervisorService/Migrate"
+	HypervisorService_MigrateAbort_FullMethodName    = "/machine.HypervisorService/MigrateAbort"
+	HypervisorService_MigrateEnd_FullMethodName      = "/machine.HypervisorService/MigrateEnd"
 )
 
 // HypervisorServiceClient is the client API for HypervisorService service.
@@ -60,6 +64,40 @@ type HypervisorServiceClient interface {
 	// bounds its size, in which case it is scaled down to fit, keeping its aspect ratio.
 	// An error after the first chunk aborts the stream, and the received data must be discarded.
 	Screenshot(ctx context.Context, in *VirtualMachineScreenshotRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[common.Data], error)
+	// MigrateIncoming prepares this host to receive a virtual machine from another host.
+	// It overrides the power state to incoming for the current host boot: the disks and the
+	// cloud-init seed are made ready, nothing is started, and a domain which arrives by migration is
+	// claimed. It also opens an ephemeral TCP port, for the source host only, which carries the
+	// migration in a TLS 1.3 tunnel with a key and a certificate made for this migration alone, and a
+	// random token. The tunnel reaches this host's QEMU daemon and the sockets of the incoming QEMU.
+	// The response returns the certificate and the token, which the caller gives to the source host
+	// in Migrate. The port closes after 15 minutes, which does not cut a migration under way, or when
+	// MigrateEnd is called.
+	MigrateIncoming(ctx context.Context, in *VirtualMachineMigrateIncomingRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateIncomingResponse, error)
+	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
+	// The disks stay where they are: they must be on storage both hosts mount.
+	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
+	// certificate only, and presents the token to it.
+	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and
+	// the call reports its progress, about once a second. The call ends with the migration: with OK
+	// when it completed, with Aborted when it failed and the virtual machine stayed on this host, and
+	// with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists
+	// when the virtual machine is being migrated already.
+	// This host aborts the migration by itself when libvirt reports no migration job a minute after
+	// the call, when nothing is transferred for the progress timeout, or when it lasts longer than the
+	// completion timeout.
+	Migrate(ctx context.Context, in *VirtualMachineMigrateRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[VirtualMachineMigrateResponse], error)
+	// MigrateAbort asks this host, the source of a migration under way, to abort it.
+	// The running Migrate call then fails, and the virtual machine stays on this host. It fails with
+	// FailedPrecondition when no migration of the virtual machine is under way.
+	MigrateAbort(ctx context.Context, in *VirtualMachineMigrateAbortRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateAbortResponse, error)
+	// MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the
+	// tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other
+	// power override is kept while this host declares the virtual machine, and dropped once it does
+	// not. It fails with FailedPrecondition when the migrated override would be dropped while this
+	// host still declares the virtual machine, as that would start again a guest which has left.
+	// Ending a migration which is over, or never began, is not an error.
+	MigrateEnd(ctx context.Context, in *VirtualMachineMigrateEndRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateEndResponse, error)
 }
 
 type hypervisorServiceClient struct {
@@ -145,6 +183,55 @@ func (c *hypervisorServiceClient) Screenshot(ctx context.Context, in *VirtualMac
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HypervisorService_ScreenshotClient = grpc.ServerStreamingClient[common.Data]
 
+func (c *hypervisorServiceClient) MigrateIncoming(ctx context.Context, in *VirtualMachineMigrateIncomingRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateIncomingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VirtualMachineMigrateIncomingResponse)
+	err := c.cc.Invoke(ctx, HypervisorService_MigrateIncoming_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *hypervisorServiceClient) Migrate(ctx context.Context, in *VirtualMachineMigrateRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[VirtualMachineMigrateResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &HypervisorService_ServiceDesc.Streams[3], HypervisorService_Migrate_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[VirtualMachineMigrateRequest, VirtualMachineMigrateResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type HypervisorService_MigrateClient = grpc.ServerStreamingClient[VirtualMachineMigrateResponse]
+
+func (c *hypervisorServiceClient) MigrateAbort(ctx context.Context, in *VirtualMachineMigrateAbortRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateAbortResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VirtualMachineMigrateAbortResponse)
+	err := c.cc.Invoke(ctx, HypervisorService_MigrateAbort_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *hypervisorServiceClient) MigrateEnd(ctx context.Context, in *VirtualMachineMigrateEndRequest, opts ...grpc.CallOption) (*VirtualMachineMigrateEndResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VirtualMachineMigrateEndResponse)
+	err := c.cc.Invoke(ctx, HypervisorService_MigrateEnd_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HypervisorServiceServer is the server API for HypervisorService service.
 // All implementations must embed UnimplementedHypervisorServiceServer
 // for forward compatibility.
@@ -175,6 +262,40 @@ type HypervisorServiceServer interface {
 	// bounds its size, in which case it is scaled down to fit, keeping its aspect ratio.
 	// An error after the first chunk aborts the stream, and the received data must be discarded.
 	Screenshot(*VirtualMachineScreenshotRequest, grpc.ServerStreamingServer[common.Data]) error
+	// MigrateIncoming prepares this host to receive a virtual machine from another host.
+	// It overrides the power state to incoming for the current host boot: the disks and the
+	// cloud-init seed are made ready, nothing is started, and a domain which arrives by migration is
+	// claimed. It also opens an ephemeral TCP port, for the source host only, which carries the
+	// migration in a TLS 1.3 tunnel with a key and a certificate made for this migration alone, and a
+	// random token. The tunnel reaches this host's QEMU daemon and the sockets of the incoming QEMU.
+	// The response returns the certificate and the token, which the caller gives to the source host
+	// in Migrate. The port closes after 15 minutes, which does not cut a migration under way, or when
+	// MigrateEnd is called.
+	MigrateIncoming(context.Context, *VirtualMachineMigrateIncomingRequest) (*VirtualMachineMigrateIncomingResponse, error)
+	// Migrate moves a running virtual machine, live, to a host prepared with MigrateIncoming.
+	// The disks stay where they are: they must be on storage both hosts mount.
+	// The migration travels in the TLS 1.3 tunnel of the destination: this host accepts its
+	// certificate only, and presents the token to it.
+	// The migration belongs to this host, not to the call: it goes on when the caller goes away, and
+	// the call reports its progress, about once a second. The call ends with the migration: with OK
+	// when it completed, with Aborted when it failed and the virtual machine stayed on this host, and
+	// with Unknown when it failed and the virtual machine may have left. It fails with AlreadyExists
+	// when the virtual machine is being migrated already.
+	// This host aborts the migration by itself when libvirt reports no migration job a minute after
+	// the call, when nothing is transferred for the progress timeout, or when it lasts longer than the
+	// completion timeout.
+	Migrate(*VirtualMachineMigrateRequest, grpc.ServerStreamingServer[VirtualMachineMigrateResponse]) error
+	// MigrateAbort asks this host, the source of a migration under way, to abort it.
+	// The running Migrate call then fails, and the virtual machine stays on this host. It fails with
+	// FailedPrecondition when no migration of the virtual machine is under way.
+	MigrateAbort(context.Context, *VirtualMachineMigrateAbortRequest) (*VirtualMachineMigrateAbortResponse, error)
+	// MigrateEnd ends the migration of a virtual machine on the host it is called on: it closes the
+	// tunnel, removes its directory and migration status, and drops the incoming or migrated power override. Any other
+	// power override is kept while this host declares the virtual machine, and dropped once it does
+	// not. It fails with FailedPrecondition when the migrated override would be dropped while this
+	// host still declares the virtual machine, as that would start again a guest which has left.
+	// Ending a migration which is over, or never began, is not an error.
+	MigrateEnd(context.Context, *VirtualMachineMigrateEndRequest) (*VirtualMachineMigrateEndResponse, error)
 	mustEmbedUnimplementedHypervisorServiceServer()
 }
 
@@ -202,6 +323,18 @@ func (UnimplementedHypervisorServiceServer) Reboot(context.Context, *VirtualMach
 }
 func (UnimplementedHypervisorServiceServer) Screenshot(*VirtualMachineScreenshotRequest, grpc.ServerStreamingServer[common.Data]) error {
 	return status.Error(codes.Unimplemented, "method Screenshot not implemented")
+}
+func (UnimplementedHypervisorServiceServer) MigrateIncoming(context.Context, *VirtualMachineMigrateIncomingRequest) (*VirtualMachineMigrateIncomingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MigrateIncoming not implemented")
+}
+func (UnimplementedHypervisorServiceServer) Migrate(*VirtualMachineMigrateRequest, grpc.ServerStreamingServer[VirtualMachineMigrateResponse]) error {
+	return status.Error(codes.Unimplemented, "method Migrate not implemented")
+}
+func (UnimplementedHypervisorServiceServer) MigrateAbort(context.Context, *VirtualMachineMigrateAbortRequest) (*VirtualMachineMigrateAbortResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MigrateAbort not implemented")
+}
+func (UnimplementedHypervisorServiceServer) MigrateEnd(context.Context, *VirtualMachineMigrateEndRequest) (*VirtualMachineMigrateEndResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method MigrateEnd not implemented")
 }
 func (UnimplementedHypervisorServiceServer) mustEmbedUnimplementedHypervisorServiceServer() {}
 func (UnimplementedHypervisorServiceServer) testEmbeddedByValue()                           {}
@@ -303,6 +436,71 @@ func _HypervisorService_Screenshot_Handler(srv interface{}, stream grpc.ServerSt
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HypervisorService_ScreenshotServer = grpc.ServerStreamingServer[common.Data]
 
+func _HypervisorService_MigrateIncoming_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VirtualMachineMigrateIncomingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HypervisorServiceServer).MigrateIncoming(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HypervisorService_MigrateIncoming_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HypervisorServiceServer).MigrateIncoming(ctx, req.(*VirtualMachineMigrateIncomingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HypervisorService_Migrate_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(VirtualMachineMigrateRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(HypervisorServiceServer).Migrate(m, &grpc.GenericServerStream[VirtualMachineMigrateRequest, VirtualMachineMigrateResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type HypervisorService_MigrateServer = grpc.ServerStreamingServer[VirtualMachineMigrateResponse]
+
+func _HypervisorService_MigrateAbort_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VirtualMachineMigrateAbortRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HypervisorServiceServer).MigrateAbort(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HypervisorService_MigrateAbort_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HypervisorServiceServer).MigrateAbort(ctx, req.(*VirtualMachineMigrateAbortRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HypervisorService_MigrateEnd_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VirtualMachineMigrateEndRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HypervisorServiceServer).MigrateEnd(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HypervisorService_MigrateEnd_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HypervisorServiceServer).MigrateEnd(ctx, req.(*VirtualMachineMigrateEndRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HypervisorService_ServiceDesc is the grpc.ServiceDesc for HypervisorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -322,6 +520,18 @@ var HypervisorService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "Reboot",
 			Handler:    _HypervisorService_Reboot_Handler,
 		},
+		{
+			MethodName: "MigrateIncoming",
+			Handler:    _HypervisorService_MigrateIncoming_Handler,
+		},
+		{
+			MethodName: "MigrateAbort",
+			Handler:    _HypervisorService_MigrateAbort_Handler,
+		},
+		{
+			MethodName: "MigrateEnd",
+			Handler:    _HypervisorService_MigrateEnd_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
@@ -339,6 +549,11 @@ var HypervisorService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "Screenshot",
 			Handler:       _HypervisorService_Screenshot_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "Migrate",
+			Handler:       _HypervisorService_Migrate_Handler,
 			ServerStreams: true,
 		},
 	},

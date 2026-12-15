@@ -2289,6 +2289,77 @@ There is no automatic garbage collection.
 * [talosctl hypervisor content-library list](#talosctl-hypervisor-content-library-list)	 - List SHA256 objects and their attached names
 * [talosctl hypervisor content-library upload](#talosctl-hypervisor-content-library-upload)	 - Upload a file to a content library
 
+## talosctl hypervisor migrate
+
+Move a virtual machine to another node
+
+### Synopsis
+
+Moves a virtual machine declared on the node given with --nodes to the node given with --to.
+Both nodes are given by name or by address. The disks of the virtual machine must be on storage both nodes mount.
+
+The move is checked first: the VirtualMachineConfig document must be on the source and not on the destination,
+the storage must be the same on both nodes, the host links of the virtual machine's interfaces must exist
+on the destination, and a virtual machine which uses the host CPU (host-passthrough) needs the same processors
+on both nodes. With --dry-run, nothing else is done.
+
+The destination is then prepared: the VirtualMachineConfig document is copied to its configuration, stopped
+and with the UUID of the domain on the source, and its disks and cloud-init seed are made ready without starting anything.
+The nodes talk to each other through a TLS 1.3 tunnel keyed for this move alone, through the Talos API:
+a firewall must allow one TCP port, chosen at random, from the source node to the destination node.
+
+By default the move is live: the guest keeps running while its memory is copied, at the pace --bwlimit allows,
+and is paused for at most --max-downtime at the end. With --restart, the guest is asked to power itself off
+and is started again on the destination. A virtual machine which is stopped is moved without being started,
+whatever the flags. The document is then removed from the source node's configuration, and the document
+on the destination takes the power state the source declared.
+
+The source node watches a live move by itself: it aborts it when nothing is transferred for --progress-timeout,
+or when it lasts longer than --completion-timeout (by default 150 seconds per GiB of data to transfer).
+
+A move which was interrupted, by a command which died for example, is recognized when the command is run again:
+a leftover on the destination is withdrawn and the move starts afresh, and a guest which already moved
+is settled by finishing the move.
+
+Interrupting the command during a live move aborts the migration: the virtual machine stays on the source node.
+The same can be asked from another terminal with --abort, against the source node.
+
+```
+talosctl hypervisor migrate <vm-name> --to <node> [flags]
+```
+
+### Options
+
+```
+      --abort[=true|false]                     abort the live move another command is running: give the source node with --nodes
+      --allow-unsafe-disk-cache[=true|false]   let libvirt migrate disks it does not consider safe to share (cache mode)
+      --bwlimit uint                           limit the bandwidth of a live move, in MiB/s (0: no limit)
+      --completion-timeout duration            abort a live move which lasts longer than this (0: 150s per GiB of data to transfer)
+      --dry-run[=true|false]                   run the checks, change nothing
+  -h, --help[=true|false]                      help for migrate
+      --max-downtime duration                  longest the guest may be paused at the end of a live move, such as 100ms (0: libvirt's default)
+      --progress string                        output mode for the progress of the move. Values: [auto plain] (default "auto")
+      --progress-timeout duration              abort a live move when nothing is transferred for this long (0: 150s)
+      --restart[=true|false]                   power the guest off and start it again on the destination, instead of moving it live
+      --timeout duration                       time allowed for the whole command (default 10m0s)
+      --to string                              node to move the virtual machine to, by name or address
+```
+
+### Options inherited from parent commands
+
+```
+  -c, --cluster string             cluster to connect to if a proxy endpoint is used
+      --context string             context to be used in command
+  -e, --endpoints strings          override default endpoints in Talos configuration
+  -n, --nodes strings              target the specified nodes
+      --siderov1-keys-dir string   the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+      --talosconfig string         the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+```
+
+### SEE ALSO
+
+* [talosctl hypervisor](#talosctl-hypervisor)	 - Manage the Talos hypervisor
+
 ## talosctl hypervisor reboot
 
 Reboot a running virtual machine
@@ -2485,6 +2556,7 @@ Manage the Talos hypervisor
 * [talosctl](#talosctl)	 - A CLI for out-of-band management of Kubernetes nodes created by Talos
 * [talosctl hypervisor console](#talosctl-hypervisor-console)	 - Attach to a virtual machine's live serial console
 * [talosctl hypervisor content-library](#talosctl-hypervisor-content-library)	 - Manage the contents of content libraries
+* [talosctl hypervisor migrate](#talosctl-hypervisor-migrate)	 - Move a virtual machine to another node
 * [talosctl hypervisor reboot](#talosctl-hypervisor-reboot)	 - Reboot a running virtual machine
 * [talosctl hypervisor screenshot](#talosctl-hypervisor-screenshot)	 - Capture the display of a virtual machine
 * [talosctl hypervisor start](#talosctl-hypervisor-start)	 - Start a virtual machine

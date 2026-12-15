@@ -791,6 +791,30 @@ Bridged guest traffic passes the host's ingress firewall: with `NetworkRuleConfi
 guest traffic arriving on the bridge ports is dropped.
 
 A macvtap interface on a bridge or bond port is now rejected before the domain starts, rather than failing at domain start.
+
+#### Live Migration
+
+The new `talosctl hypervisor migrate <vm-name> --to <node>` command moves a virtual machine from the node given with `--nodes` to another node,
+while the guest keeps running.
+The disks are not copied: both nodes must mount the storage pools of the disks, and the command refuses a destination which does not see the same disk files.
+With `--restart`, the guest is asked to power off and is started again on the destination.
+A virtual machine which is stopped is moved without being started.
+
+The command copies the `VirtualMachineConfig` document to the destination, moves the guest, and removes the document from the source.
+Before changing anything it checks that the virtual machine is declared on the source only, that the storage is the same on both nodes,
+that the host links of its interfaces exist on the destination, and, for the `host-passthrough` CPU mode, that both nodes have the same processors.
+`--dry-run` stops after these checks.
+A live move is tuned with `--bwlimit`, `--max-downtime`, `--progress-timeout` and `--completion-timeout`.
+Interrupting the command, or running it with `--abort` against the source node, aborts the migration and the virtual machine stays on the source node.
+Running the command again recognizes what an interrupted move left, and finishes or withdraws it.
+
+The migration runs in a TLS 1.3 tunnel which the destination opens for the source node only, keyed for each migration through the Talos API.
+A firewall must allow one TCP port, chosen at random, from the source node to the destination node.
+Each node publishes its side of the move in the new `VirtualMachineMigrationStatus` resource, and the status of the virtual machine reports the new stage `migrating`.
+The new `MigrateIncoming`, `Migrate`, `MigrateAbort` and `MigrateEnd` API calls require the `os:admin` role.
+
+The `VirtualMachineConfig` document has a new optional `uuid` field, which the guest reads as its SMBIOS UUID.
+Without it the UUID is derived from the host and the name, as before.
 """
 
     [notes.13_workload_resources]
